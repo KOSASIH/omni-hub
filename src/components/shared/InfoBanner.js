@@ -15,7 +15,7 @@ const InfoBanner = ({ message }) => (
   <Grid style={{ marginBottom: 0 }}>
     <Row>
       <Col style={{ marginTop: 0, marginBottom: 0, paddingLeft: 0 }}>
-        <div class='dark' data-ea-publisher='steexp' data-ea-type='text' />
+        <div className='dark' data-ea-publisher='steexp' data-ea-type='text' />
         {/*
         <div class="dark" data-ea-publisher="steexp" data-ea-type="image"></div>
    */}

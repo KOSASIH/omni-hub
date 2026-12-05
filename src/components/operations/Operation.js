@@ -89,12 +89,12 @@ const Operation = ({
         <SubOperation op={op} />
       </td>
       {compact === false && (
-        <td class='block-column'>
+        <td className='block-column'>
           <TransactionHash hash={op.transactionHash} compact />
         </td>
       )}
       {compact === false && (
-        <td class='block-column'>
+        <td className='block-column'>
           <OperationType type={op.type} compact={false} />
         </td>
       )}
@@ -108,7 +108,7 @@ const Operation = ({
         </span>
       </td>
       {is_transaction === true && (
-        <td class>
+        <td>
           <JSONButton url={opURLFn(op.id)} />
         </td>
       )}
@@ -126,7 +126,7 @@ Operation.propTypes = {
     id: PropTypes.string.isRequired,
     links: PropTypes.object.isRequired,
     sourceAccount: PropTypes.string.isRequired,
-    type: PropTypes.oneOf(opTypes).isRequired,
+    type: PropTypes.string.isRequired,
     time: PropTypes.string
   }).isRequired,
   opURLFn: PropTypes.func.isRequired,

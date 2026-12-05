@@ -29,12 +29,12 @@ const PaymentTable = (props) => (
             <FormattedMessage id='payment' />
           </th>
           {props.compact === false && (
-            <th class='block-column'>
+            <th className='block-column'>
               <FormattedMessage id='transaction' />
             </th>
           )}
           {props.compact === false && (
-            <th class='block-column'>
+            <th className='block-column'>
               <FormattedMessage id='type' />
             </th>
           )}
