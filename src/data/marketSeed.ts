@@ -23,6 +23,7 @@ export const MARKET_SEED_PRODUCTS: MarketProduct[] = [
     imageUrl: audioImg,
     visualVariant: 'photo',
     accentTone: 'violet',
+    stock: 14,
     createdAt: '2026-11-22T09:15:00Z',
   },
   {
@@ -41,6 +42,7 @@ export const MARKET_SEED_PRODUCTS: MarketProduct[] = [
     imageUrl: watchImg,
     visualVariant: 'photo',
     accentTone: 'cyan',
+    stock: 9,
     createdAt: '2026-11-24T11:30:00Z',
   },
   {
@@ -198,6 +200,7 @@ export const MARKET_SEED_PRODUCTS: MarketProduct[] = [
       'Dedicated low-latency Horizon REST + WebSocket endpoint with 99.95% SLA and instant invoice webhooks.',
     visualVariant: 'vector',
     accentTone: 'violet',
+    stock: 25,
     createdAt: '2026-12-03T18:40:00Z',
   },
   {

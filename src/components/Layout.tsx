@@ -6,10 +6,13 @@ import {
   Cpu,
   Landmark,
   LayoutDashboard,
+  Menu,
+  Scale,
   Search,
   Settings,
   ShieldCheck,
   ShoppingBag,
+  Store,
   UserCheck,
   Wallet,
   X,
@@ -37,6 +40,8 @@ const SECONDARY_NAV: Array<{
   id: ModuleId
   icon: React.ComponentType<{ className?: string }>
 }> = [
+  { id: 'merchant', icon: Store },
+  { id: 'disputes', icon: Scale },
   { id: 'devhub', icon: Code2 },
   { id: 'settings', icon: Settings },
 ]
@@ -61,6 +66,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   const [searchInput, setSearchInput] = useState('')
   const [searching, setSearching] = useState(false)
   const [authModalOpen, setAuthModalOpen] = useState(false)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   const handleGlobalSearch = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -170,6 +176,14 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         {/* Top Bar (Single Row, 3 Zones) */}
         <header className="sticky top-0 z-20 h-16 px-4 sm:px-6 border-b border-slate-200 dark:border-white/10 bg-white/90 dark:bg-[#0a0a12]/90 backdrop-blur-md flex items-center justify-between gap-4 sm:gap-8">
           <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Open all modules menu"
+              className="lg:hidden h-9 w-9 rounded-xl bg-slate-100 dark:bg-[#16161f] border border-slate-200 dark:border-white/10 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
+            >
+              <Menu className="h-4 w-4" />
+            </button>
             <span className="lg:hidden font-display text-base font-bold omni-gradient-text whitespace-nowrap">
               OMNI HUB
             </span>
@@ -328,6 +342,56 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           </div>
         ))}
       </div>
+
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div
+            className="fixed inset-0 bg-black/70 backdrop-blur-sm"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <div className="relative w-72 max-w-[85vw] bg-white dark:bg-[#0f0f19] border-r border-slate-200 dark:border-white/10 h-full p-5 flex flex-col justify-between z-10 overflow-y-auto">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-white/10">
+                <span className="font-display text-lg font-bold omni-gradient-text">OMNI HUB</span>
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(false)}
+                  aria-label="Close navigation drawer"
+                  className="text-slate-400 hover:text-white cursor-pointer"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              <div className="space-y-1">
+                {[...PRIMARY_NAV, ...SECONDARY_NAV].map(({ id, icon: Icon }) => {
+                  const active = activeModule === id
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => {
+                        setActiveModule(id)
+                        setMobileMenuOpen(false)
+                      }}
+                      className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium cursor-pointer ${
+                        active
+                          ? 'bg-gradient-to-r from-[#a855f7]/20 to-[#22d3ee]/15 text-slate-900 dark:text-white border border-[#a855f7]/35'
+                          : 'text-slate-600 dark:text-slate-400'
+                      }`}
+                    >
+                      <Icon className={`h-4 w-4 ${active ? 'text-[#22d3ee]' : ''}`} />
+                      <span>{t.nav[id]}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+            <p className="text-[11px] text-slate-500 pt-4 border-t border-slate-200 dark:border-white/10">
+              Built by KOSASIH · PiOS License
+            </p>
+          </div>
+        </div>
+      )}
 
       {authModalOpen && <AuthModal onClose={() => setAuthModalOpen(false)} />}
     </div>

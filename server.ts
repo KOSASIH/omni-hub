@@ -14,9 +14,11 @@ import {
 import { auditWalletWithAi, explainTransactionWithAi, runAiChat } from './server/gemini'
 import type {
   BankState,
+  DisputeCase,
   EscrowOrder,
   EscrowStage,
   MarketProduct,
+  MerchantState,
   NetworkId,
   NodeValidator,
   UserSession,
@@ -118,13 +120,109 @@ const escrowOrders: EscrowOrder[] = [
     buyer: '@kosasih',
     seller: '@dewa',
     stage: 'Seller Shipped',
+    fundsFrozen: false,
     createdAt: new Date(Date.now() - 16 * 3_600_000).toISOString(),
     updatedAt: new Date(Date.now() - 4 * 3_600_000).toISOString(),
     trackingCode: 'JNE-OMNI-8829104',
+    messages: [
+      {
+        id: 'msg-9041-1',
+        sender: 'OMNI Escrow System',
+        role: 'system',
+        text: 'Escrow Funded — 42.50 Pi locked securely in OMNI Escrow Vault.',
+        timestamp: new Date(Date.now() - 16 * 3_600_000).toISOString(),
+      },
+      {
+        id: 'msg-9041-2',
+        sender: '@dewa',
+        role: 'seller',
+        text: 'Thanks @kosasih! Packing your Akura 65 CNC Keyboard with extra linear switches now.',
+        timestamp: new Date(Date.now() - 12 * 3_600_000).toISOString(),
+      },
+      {
+        id: 'msg-9041-3',
+        sender: 'OMNI Escrow System',
+        role: 'system',
+        text: 'Seller Shipped — Tracking code JNE-OMNI-8829104 attached.',
+        timestamp: new Date(Date.now() - 4 * 3_600_000).toISOString(),
+      },
+    ],
+  },
+  {
+    id: 'ESC-5285',
+    productId: 'prod-2',
+    productTitle: 'Chronos Titanium Sapphire Watch',
+    amount: 74.0,
+    buyer: '@budi',
+    seller: '@kosasih',
+    stage: 'Escrow Funded',
+    fundsFrozen: false,
+    createdAt: new Date(Date.now() - 7 * 3_600_000).toISOString(),
+    updatedAt: new Date(Date.now() - 6 * 3_600_000).toISOString(),
+    trackingCode: 'OMNI-TRK-528501',
+    messages: [
+      {
+        id: 'msg-5285-1',
+        sender: 'OMNI Escrow System',
+        role: 'system',
+        text: 'Escrow Funded — 74.00 Pi held in escrow for Chronos Titanium Sapphire Watch.',
+        timestamp: new Date(Date.now() - 7 * 3_600_000).toISOString(),
+      },
+      {
+        id: 'msg-5285-2',
+        sender: '@budi',
+        role: 'buyer',
+        text: 'Hi @kosasih, could you confirm whether the brushed titanium strap tool is included?',
+        timestamp: new Date(Date.now() - 6 * 3_600_000).toISOString(),
+      },
+    ],
   },
 ]
 
 const customListings: MarketProduct[] = []
+
+const disputes: DisputeCase[] = [
+  {
+    id: 'DSP-401',
+    orderId: 'ESC-7712',
+    productTitle: 'Pro Esports 8K Wireless Mouse',
+    amount: 21.0,
+    buyer: '@mina',
+    seller: '@dewa',
+    reason: 'Courier parcel arrived with crushed outer box; awaiting unboxing inspection confirmation.',
+    status: 'DISPUTED - Under Review',
+    fundsFrozen: true,
+    createdAt: new Date(Date.now() - 10 * 3_600_000).toISOString(),
+    updatedAt: new Date(Date.now() - 5 * 3_600_000).toISOString(),
+    evidence: [
+      {
+        id: 'ev-401-1',
+        submittedBy: '@mina',
+        note: 'Parcel corner was dented upon delivery; requesting verification before releasing funds.',
+        timestamp: new Date(Date.now() - 9 * 3_600_000).toISOString(),
+      },
+    ],
+  },
+]
+
+const merchantState: MerchantState = {
+  seller: '@kosasih',
+  salesTodayPi: 186.4,
+  totalOrders: 47,
+  rating: 4.9,
+  withdrawableBalance: 248.5,
+  dailySales7d: [
+    { day: 'Mon', salesPi: 112.0, orders: 5 },
+    { day: 'Tue', salesPi: 148.5, orders: 7 },
+    { day: 'Wed', salesPi: 96.0, orders: 4 },
+    { day: 'Thu', salesPi: 215.0, orders: 9 },
+    { day: 'Fri', salesPi: 174.2, orders: 8 },
+    { day: 'Sat', salesPi: 242.8, orders: 11 },
+    { day: 'Sun', salesPi: 186.4, orders: 8 },
+  ],
+  productEdits: {},
+  deletedProductIds: [],
+}
 
 const nodeValidators: NodeValidator[] = [
   { rank: 1, name: 'Garuda Supernode ID-01', country: 'Indonesia', region: 'Indonesia', city: 'Jakarta', uptime: 99.98, validatedToday: 18420, score: 99.4, status: 'Online', latencyMs: 14, version: '20.4.1', coordinates: { x: 77, y: 58 } },
@@ -442,7 +540,7 @@ async function startServer() {
   })
 
   app.post('/api/market/listings', (req, res) => {
-    const { title, price, category, location, description, imageUrl } = req.body || {}
+    const { title, price, category, location, description, imageUrl, stock } = req.body || {}
     const parsedPrice = Number(price)
     if (!title || !Number.isFinite(parsedPrice) || parsedPrice <= 0 || !category) {
       return res.status(400).json({ error: 'Title, price, and category are required.' })
@@ -462,6 +560,7 @@ async function startServer() {
       imageUrl: typeof imageUrl === 'string' && imageUrl ? imageUrl : undefined,
       visualVariant: typeof imageUrl === 'string' && imageUrl ? 'photo' : 'vector',
       accentTone: 'violet',
+      stock: Number.isFinite(Number(stock)) && Number(stock) >= 0 ? Number(stock) : 10,
       createdAt: new Date().toISOString(),
     }
     customListings.unshift(listing)
@@ -490,6 +589,7 @@ async function startServer() {
       status: 'Completed',
     })
 
+    const now = new Date().toISOString()
     const order: EscrowOrder = {
       id: `ESC-${Math.floor(1000 + Math.random() * 9000)}`,
       productId,
@@ -498,9 +598,19 @@ async function startServer() {
       buyer: currentSession.username,
       seller: seller || '@merchant',
       stage: 'Escrow Funded',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      fundsFrozen: false,
+      createdAt: now,
+      updatedAt: now,
       trackingCode: `OMNI-TRK-${Math.floor(100000 + Math.random() * 900000)}`,
+      messages: [
+        {
+          id: `msg-${Date.now()}`,
+          sender: 'OMNI Escrow System',
+          role: 'system',
+          text: `Escrow Funded — ${parsedAmount.toFixed(2)} Pi locked securely in escrow.`,
+          timestamp: now,
+        },
+      ],
     }
     escrowOrders.unshift(order)
     return res.json({ order, escrowOrders, bankState })
@@ -509,6 +619,11 @@ async function startServer() {
   app.patch('/api/market/escrow/:id', (req, res) => {
     const order = escrowOrders.find((o) => o.id === req.params.id)
     if (!order) return res.status(404).json({ error: 'Escrow order not found.' })
+    if (order.fundsFrozen || order.stage === 'DISPUTED - Under Review') {
+      return res.status(409).json({
+        error: 'Escrow funds are FROZEN under Dispute Review and cannot be released.',
+      })
+    }
     const stages: EscrowStage[] = [
       'Escrow Funded',
       'Seller Shipped',
@@ -516,17 +631,254 @@ async function startServer() {
       'Funds Released',
     ]
     const idx = stages.indexOf(order.stage)
-    if (idx < stages.length - 1) {
+    if (idx !== -1 && idx < stages.length - 1) {
       order.stage = stages[idx + 1]
-      order.updatedAt = new Date().toISOString()
+      const now = new Date().toISOString()
+      order.updatedAt = now
+      order.messages.push({
+        id: `sys-${Date.now()}`,
+        sender: 'OMNI Escrow System',
+        role: 'system',
+        text: `${order.stage} — Escrow stage updated automatically.`,
+        timestamp: now,
+      })
       if (order.stage === 'Funds Released') {
         bankState.lockedBalance = Math.max(
           0,
           Number((bankState.lockedBalance - order.amount).toFixed(4))
         )
+        if (order.seller === merchantState.seller) {
+          merchantState.withdrawableBalance = Number(
+            (merchantState.withdrawableBalance + order.amount).toFixed(2)
+          )
+          merchantState.salesTodayPi = Number((merchantState.salesTodayPi + order.amount).toFixed(2))
+          merchantState.totalOrders += 1
+        }
       }
     }
-    return res.json({ order, escrowOrders, bankState })
+    return res.json({ order, escrowOrders, bankState, merchantState })
+  })
+
+  // Escrow Chat Route
+  app.post('/api/market/escrow/:id/chat', (req, res) => {
+    const order = escrowOrders.find((o) => o.id === req.params.id)
+    if (!order) return res.status(404).json({ error: 'Escrow order not found.' })
+    const { text, imageUrl, role = 'buyer', sender } = req.body || {}
+    if ((!text || !String(text).trim()) && !imageUrl) {
+      return res.status(400).json({ error: 'Message text or image is required.' })
+    }
+    const msgRole = role === 'seller' ? 'seller' : 'buyer'
+    const msgSender =
+      sender || (msgRole === 'seller' ? order.seller : order.buyer)
+    order.messages.push({
+      id: `chat-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      sender: String(msgSender),
+      role: msgRole,
+      text: String(text || '').trim(),
+      imageUrl: typeof imageUrl === 'string' && imageUrl ? imageUrl : undefined,
+      timestamp: new Date().toISOString(),
+    })
+    order.updatedAt = new Date().toISOString()
+    return res.json({ order, escrowOrders })
+  })
+
+  // Open Dispute from Escrow
+  app.post('/api/market/escrow/:id/dispute', (req, res) => {
+    const order = escrowOrders.find((o) => o.id === req.params.id)
+    if (!order) return res.status(404).json({ error: 'Escrow order not found.' })
+    if (order.stage === 'Funds Released') {
+      return res.status(400).json({ error: 'Completed orders cannot be disputed.' })
+    }
+    if (order.stage === 'DISPUTED - Under Review') {
+      return res.json({ order, escrowOrders, disputes })
+    }
+    const reason =
+      typeof req.body?.reason === 'string' && req.body.reason.trim()
+        ? req.body.reason.trim()
+        : 'Item condition or delivery discrepancy reported by buyer.'
+    const now = new Date().toISOString()
+    const disputeId = `DSP-${Math.floor(400 + Math.random() * 599)}`
+
+    order.stage = 'DISPUTED - Under Review'
+    order.fundsFrozen = true
+    order.disputeId = disputeId
+    order.updatedAt = now
+    order.messages.push({
+      id: `sys-dsp-${Date.now()}`,
+      sender: 'OMNI Dispute Guard',
+      role: 'system',
+      text: `DISPUTED - Under Review (${disputeId}). Funds (${order.amount.toFixed(2)} Pi) are FROZEN and cannot be released.`,
+      timestamp: now,
+    })
+
+    const newDispute: DisputeCase = {
+      id: disputeId,
+      orderId: order.id,
+      productTitle: order.productTitle,
+      amount: order.amount,
+      buyer: order.buyer,
+      seller: order.seller,
+      reason,
+      status: 'DISPUTED - Under Review',
+      fundsFrozen: true,
+      createdAt: now,
+      updatedAt: now,
+      evidence: [
+        {
+          id: `ev-${Date.now()}`,
+          submittedBy: currentSession.username,
+          note: reason,
+          timestamp: now,
+        },
+      ],
+    }
+    disputes.unshift(newDispute)
+    return res.json({ order, escrowOrders, dispute: newDispute, disputes })
+  })
+
+  // Dispute Center Routes
+  app.get('/api/disputes', (_req, res) => {
+    res.json({ disputes })
+  })
+
+  app.post('/api/disputes/:id/evidence', (req, res) => {
+    const dispute = disputes.find((d) => d.id === req.params.id)
+    if (!dispute) return res.status(404).json({ error: 'Dispute not found.' })
+    const { note, imageUrl } = req.body || {}
+    if ((!note || !String(note).trim()) && !imageUrl) {
+      return res.status(400).json({ error: 'Evidence note or image is required.' })
+    }
+    const now = new Date().toISOString()
+    dispute.evidence.push({
+      id: `ev-${Date.now()}`,
+      submittedBy: currentSession.username,
+      note: String(note || 'Uploaded photo evidence').trim(),
+      imageUrl: typeof imageUrl === 'string' && imageUrl ? imageUrl : undefined,
+      timestamp: now,
+    })
+    dispute.updatedAt = now
+    return res.json({ dispute, disputes })
+  })
+
+  app.post('/api/disputes/:id/resolve', (req, res) => {
+    const dispute = disputes.find((d) => d.id === req.params.id)
+    if (!dispute) return res.status(404).json({ error: 'Dispute not found.' })
+    const decision = req.body?.decision === 'Refund Buyer' ? 'Refund Buyer' : 'Release to Seller'
+    if (dispute.status !== 'DISPUTED - Under Review') {
+      return res.json({ dispute, disputes, escrowOrders, bankState })
+    }
+
+    const now = new Date().toISOString()
+    dispute.decision = decision
+    dispute.fundsFrozen = false
+    dispute.status =
+      decision === 'Refund Buyer' ? 'Resolved - Refunded Buyer' : 'Resolved - Released to Seller'
+    dispute.updatedAt = now
+
+    const linkedOrder = escrowOrders.find((o) => o.id === dispute.orderId)
+    if (linkedOrder) {
+      linkedOrder.fundsFrozen = false
+      linkedOrder.disputeResolution = decision
+      linkedOrder.stage = decision === 'Release to Seller' ? 'Funds Released' : 'Buyer Confirmed'
+      linkedOrder.updatedAt = now
+      linkedOrder.messages.push({
+        id: `sys-res-${Date.now()}`,
+        sender: 'OMNI Dispute Admin',
+        role: 'system',
+        text:
+          decision === 'Refund Buyer'
+            ? `Admin Decision: Refund Buyer — ${dispute.amount.toFixed(2)} Pi unlocked & refunded.`
+            : `Admin Decision: Release to Seller — Funds Released (${dispute.amount.toFixed(2)} Pi).`,
+        timestamp: now,
+      })
+    }
+
+    bankState.lockedBalance = Math.max(
+      0,
+      Number((bankState.lockedBalance - dispute.amount).toFixed(4))
+    )
+    if (decision === 'Refund Buyer') {
+      bankState.availableBalance = Number((bankState.availableBalance + dispute.amount).toFixed(4))
+      bankState.transactions.unshift({
+        id: `bk-ref-${Date.now()}`,
+        type: 'received',
+        counterparty: 'OMNI Dispute Center',
+        counterpartyAddress: dispute.id,
+        amount: dispute.amount,
+        memo: `Dispute refund (${dispute.orderId})`,
+        timestamp: now,
+        status: 'Completed',
+      })
+    } else if (dispute.seller === merchantState.seller) {
+      merchantState.withdrawableBalance = Number(
+        (merchantState.withdrawableBalance + dispute.amount).toFixed(2)
+      )
+    }
+
+    return res.json({ dispute, disputes, escrowOrders, bankState, merchantState })
+  })
+
+  // Merchant Dashboard Pro Routes
+  app.get('/api/merchant/state', (_req, res) => {
+    res.json(merchantState)
+  })
+
+  app.patch('/api/merchant/product/:id', (req, res) => {
+    const id = req.params.id
+    const { price, stock } = req.body || {}
+    const parsedPrice = price !== undefined ? Number(price) : undefined
+    const parsedStock = stock !== undefined ? Number(stock) : undefined
+
+    if (parsedPrice !== undefined && (!Number.isFinite(parsedPrice) || parsedPrice <= 0)) {
+      return res.status(400).json({ error: 'Price must be positive.' })
+    }
+    if (parsedStock !== undefined && (!Number.isFinite(parsedStock) || parsedStock < 0)) {
+      return res.status(400).json({ error: 'Stock cannot be negative.' })
+    }
+
+    const custom = customListings.find((p) => p.id === id)
+    if (custom) {
+      if (parsedPrice !== undefined) custom.price = parsedPrice
+      if (parsedStock !== undefined) custom.stock = parsedStock
+    }
+    merchantState.productEdits[id] = {
+      ...merchantState.productEdits[id],
+      ...(parsedPrice !== undefined ? { price: parsedPrice } : {}),
+      ...(parsedStock !== undefined ? { stock: parsedStock } : {}),
+    }
+    return res.json({ merchantState, customListings })
+  })
+
+  app.delete('/api/merchant/product/:id', (req, res) => {
+    const id = req.params.id
+    const idx = customListings.findIndex((p) => p.id === id)
+    if (idx !== -1) {
+      customListings.splice(idx, 1)
+    }
+    if (!merchantState.deletedProductIds.includes(id)) {
+      merchantState.deletedProductIds.push(id)
+    }
+    return res.json({ merchantState, customListings })
+  })
+
+  app.post('/api/merchant/withdraw', (_req, res) => {
+    if (merchantState.withdrawableBalance <= 0) {
+      return res.status(400).json({ error: 'No merchant earnings available to withdraw.' })
+    }
+    const amount = merchantState.withdrawableBalance
+    merchantState.withdrawableBalance = 0
+    bankState.availableBalance = Number((bankState.availableBalance + amount).toFixed(4))
+    bankState.transactions.unshift({
+      id: `bk-mwd-${Date.now()}`,
+      type: 'received',
+      counterparty: 'OMNI Merchant Payout',
+      counterpartyAddress: currentSession.walletAddress,
+      amount,
+      memo: 'Merchant earnings withdrawn to OMNI Bank',
+      timestamp: new Date().toISOString(),
+      status: 'Completed',
+    })
+    return res.json({ withdrawn: amount, merchantState, bankState })
   })
 
   // Node Telemetry Routes

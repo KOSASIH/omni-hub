@@ -6,8 +6,10 @@ import { AiAssistant } from './pages/AiAssistant'
 import { Bank } from './pages/Bank'
 import { Dashboard } from './pages/Dashboard'
 import { DevHub } from './pages/DevHub'
+import { DisputeCenter } from './pages/DisputeCenter'
 import { Explorer } from './pages/Explorer'
 import { Market } from './pages/Market'
+import { MerchantDashboard } from './pages/MerchantDashboard'
 import { NodeDashboard } from './pages/NodeDashboard'
 import { Settings } from './pages/Settings'
 import { Wallet } from './pages/Wallet'
@@ -24,6 +26,10 @@ const ActiveModuleView: React.FC = () => {
       return <Bank />
     case 'market':
       return <Market />
+    case 'disputes':
+      return <DisputeCenter />
+    case 'merchant':
+      return <MerchantDashboard />
     case 'ai':
       return <AiAssistant />
     case 'node':

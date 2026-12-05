@@ -1,10 +1,16 @@
 import React, { useMemo, useState } from 'react'
 import {
   CheckCircle2,
+  Image as ImageIcon,
+  Lock,
   MapPin,
+  MessageSquare,
   Package,
   Plus,
+  Scale,
   Search,
+  Send,
+  ShieldAlert,
   ShieldCheck,
   ShoppingBag,
   Star,
@@ -14,7 +20,15 @@ import {
 } from 'lucide-react'
 import { useOmni } from '../context/OmniContext'
 import { safeFetchJson } from '../lib/safeFetch'
-import type { BankState, EscrowOrder, EscrowStage, MarketCategory, MarketProduct } from '../types/omni'
+import type {
+  BankState,
+  DisputeCase,
+  EscrowOrder,
+  EscrowStage,
+  MarketCategory,
+  MarketProduct,
+  MerchantState,
+} from '../types/omni'
 
 const CATEGORIES: MarketCategory[] = [
   'All',
@@ -67,6 +81,9 @@ export const Market: React.FC = () => {
     escrowOrders,
     setEscrowOrders,
     setBankState,
+    setDisputes,
+    setMerchantState,
+    setActiveModule,
     addCustomProduct,
     notify,
   } = useOmni()
@@ -87,6 +104,15 @@ export const Market: React.FC = () => {
   const [newPhotoData, setNewPhotoData] = useState<string>('')
   const [creatingListing, setCreatingListing] = useState(false)
   const [buyingId, setBuyingId] = useState<string | null>(null)
+
+  // Escrow Chat + Dispute State
+  const [chatText, setChatText] = useState<Record<string, string>>({})
+  const [chatImage, setChatImage] = useState<Record<string, string>>({})
+  const [chatRole, setChatRole] = useState<Record<string, 'buyer' | 'seller'>>({})
+  const [sendingChatId, setSendingChatId] = useState<string | null>(null)
+  const [disputePromptId, setDisputePromptId] = useState<string | null>(null)
+  const [disputeReason, setDisputeReason] = useState('')
+  const [openingDisputeId, setOpeningDisputeId] = useState<string | null>(null)
 
   const filteredProducts = useMemo(() => {
     const q = searchTerm.trim().toLowerCase()
@@ -182,6 +208,7 @@ export const Market: React.FC = () => {
       escrowOrders: EscrowOrder[]
       bankState: BankState
       order: EscrowOrder
+      merchantState?: MerchantState
     }>(`/api/market/escrow/${orderId}`, { method: 'PATCH' })
     if (!res.ok || !res.data) {
       notify(res.error || 'Could not update escrow stage', 'error')
@@ -189,7 +216,78 @@ export const Market: React.FC = () => {
     }
     setEscrowOrders(res.data.escrowOrders)
     setBankState(res.data.bankState)
+    if (res.data.merchantState) setMerchantState(res.data.merchantState)
     notify(`Escrow ${orderId} updated to: ${res.data.order.stage}`)
+  }
+
+  const handleEscrowChatImage = (orderId: string, e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setChatImage((prev) => ({ ...prev, [orderId]: reader.result as string }))
+      }
+    }
+    reader.readAsDataURL(file)
+  }
+
+  const handleSendEscrowChat = async (orderId: string, e: React.FormEvent) => {
+    e.preventDefault()
+    const text = (chatText[orderId] || '').trim()
+    const imageUrl = chatImage[orderId] || ''
+    if (!text && !imageUrl) return
+
+    setSendingChatId(orderId)
+    try {
+      const res = await safeFetchJson<{ escrowOrders: EscrowOrder[] }>(
+        `/api/market/escrow/${orderId}/chat`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            text,
+            imageUrl,
+            role: chatRole[orderId] || 'buyer',
+          }),
+        }
+      )
+      if (!res.ok || !res.data) {
+        notify(res.error || 'Could not send chat message.', 'error')
+        return
+      }
+      setEscrowOrders(res.data.escrowOrders)
+      setChatText((prev) => ({ ...prev, [orderId]: '' }))
+      setChatImage((prev) => ({ ...prev, [orderId]: '' }))
+    } finally {
+      setSendingChatId(null)
+    }
+  }
+
+  const handleOpenDispute = async (orderId: string, e?: React.FormEvent) => {
+    e?.preventDefault()
+    setOpeningDisputeId(orderId)
+    try {
+      const res = await safeFetchJson<{
+        escrowOrders: EscrowOrder[]
+        disputes: DisputeCase[]
+      }>(`/api/market/escrow/${orderId}/dispute`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: disputeReason }),
+      })
+      if (!res.ok || !res.data) {
+        notify(res.error || 'Unable to open dispute.', 'error')
+        return
+      }
+      setEscrowOrders(res.data.escrowOrders)
+      setDisputes(res.data.disputes)
+      setDisputePromptId(null)
+      setDisputeReason('')
+      notify(`Order ${orderId} is now DISPUTED - Under Review. Funds are frozen.`, 'info')
+    } finally {
+      setOpeningDisputeId(null)
+    }
   }
 
   return (
@@ -364,17 +462,30 @@ export const Market: React.FC = () => {
             </div>
           ) : (
             escrowOrders.map((order) => {
-              const currentIdx = ESCROW_STEPS.indexOf(order.stage)
+              const isDisputed =
+                order.stage === 'DISPUTED - Under Review' || Boolean(order.fundsFrozen)
+              const isReleased = order.stage === 'Funds Released'
+              const currentIdx = isDisputed ? 1 : ESCROW_STEPS.indexOf(order.stage)
+              const activeChatRole = chatRole[order.id] || 'buyer'
+
               return (
                 <div
                   key={order.id}
                   className="rounded-2xl bg-white dark:bg-[#16161f] border border-slate-200 dark:border-white/10 p-6 space-y-5"
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                     <div>
-                      <p className="text-xs font-mono text-[#22d3ee]">
-                        {order.id} · Tracking {order.trackingCode}
-                      </p>
+                      <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
+                        <span className="text-[#22d3ee] font-semibold">{order.id}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="text-slate-500">Tracking {order.trackingCode}</span>
+                        {isDisputed && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/35 text-amber-500 font-sans font-semibold">
+                            <Lock className="h-3 w-3" />
+                            DISPUTED - Under Review
+                          </span>
+                        )}
+                      </div>
                       <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white mt-0.5">
                         {order.productTitle}
                       </h3>
@@ -386,29 +497,98 @@ export const Market: React.FC = () => {
                       </p>
                     </div>
 
-                    {currentIdx < ESCROW_STEPS.length - 1 ? (
-                      <button
-                        type="button"
-                        onClick={() => advanceEscrow(order.id)}
-                        className="h-10 px-4 rounded-xl text-xs font-semibold text-white omni-gradient-bg shrink-0 cursor-pointer"
-                      >
-                        {order.stage === 'Escrow Funded'
-                          ? 'Simulate Seller Shipped'
-                          : order.stage === 'Seller Shipped'
-                            ? 'Confirm Package Received'
-                            : 'Release Funds to Seller'}
-                      </button>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-500">
-                        <CheckCircle2 className="h-4 w-4" /> Settled & Released
-                      </span>
-                    )}
+                    <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                      {isDisputed ? (
+                        <>
+                          <span className="h-10 px-3.5 rounded-xl text-xs font-semibold bg-amber-500/15 border border-amber-500/35 text-amber-500 inline-flex items-center gap-1.5">
+                            <Lock className="h-3.5 w-3.5" />
+                            Funds Frozen · Cannot Release
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setActiveModule('disputes')}
+                            className="h-10 px-4 rounded-xl text-xs font-semibold text-white omni-gradient-bg inline-flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <Scale className="h-3.5 w-3.5" />
+                            <span>View in Dispute Center</span>
+                          </button>
+                        </>
+                      ) : isReleased ? (
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-500">
+                          <CheckCircle2 className="h-4 w-4" /> Settled & Released
+                          {order.disputeResolution ? ` (${order.disputeResolution})` : ''}
+                        </span>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => advanceEscrow(order.id)}
+                            className="h-10 px-4 rounded-xl text-xs font-semibold text-white omni-gradient-bg shrink-0 cursor-pointer"
+                          >
+                            {order.stage === 'Escrow Funded'
+                              ? 'Simulate Seller Shipped'
+                              : order.stage === 'Seller Shipped'
+                                ? 'Confirm Package Received'
+                                : 'Release Funds to Seller'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDisputePromptId(disputePromptId === order.id ? null : order.id)
+                            }
+                            className="h-10 px-3.5 rounded-xl text-xs font-semibold bg-amber-500/10 border border-amber-500/35 text-amber-500 hover:bg-amber-500/20 inline-flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <ShieldAlert className="h-3.5 w-3.5" />
+                            <span>Open Dispute</span>
+                          </button>
+                        </>
+                      )}
+                    </div>
                   </div>
 
+                  {/* Frozen Funds Notice */}
+                  {isDisputed && (
+                    <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/35 text-xs text-amber-800 dark:text-amber-200 flex items-center gap-2.5">
+                      <Lock className="h-4 w-4 text-amber-500 shrink-0" />
+                      <span>
+                        <strong>Escrow Freeze Active:</strong> {order.amount.toFixed(2)} Pi is frozen under Dispute Center review and cannot be released until an admin decision.
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Inline Open Dispute Reason Form */}
+                  {disputePromptId === order.id && !isDisputed && (
+                    <form
+                      onSubmit={(e) => handleOpenDispute(order.id, e)}
+                      className="p-4 rounded-xl bg-slate-50 dark:bg-[#0f0f19] border border-amber-500/35 space-y-3"
+                    >
+                      <p className="text-xs font-semibold text-amber-500">
+                        Open Escrow Dispute for {order.id} (freezes {order.amount.toFixed(2)} Pi)
+                      </p>
+                      <div className="flex flex-col sm:flex-row gap-2.5">
+                        <input
+                          type="text"
+                          required
+                          value={disputeReason}
+                          onChange={(e) => setDisputeReason(e.target.value)}
+                          placeholder="Describe issue (e.g. item damaged, wrong model, shipping delay)..."
+                          className="flex-1 h-10 px-3 rounded-xl text-xs bg-white dark:bg-[#16161f] border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white"
+                        />
+                        <button
+                          type="submit"
+                          disabled={openingDisputeId === order.id}
+                          className="h-10 px-4 rounded-xl text-xs font-semibold bg-amber-500 text-slate-950 hover:bg-amber-400 whitespace-nowrap cursor-pointer"
+                        >
+                          {openingDisputeId === order.id ? 'Freezing Funds...' : 'Confirm & Freeze Escrow'}
+                        </button>
+                      </div>
+                    </form>
+                  )}
+
                   {/* 4-Step Timeline */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
                     {ESCROW_STEPS.map((step, idx) => {
-                      const done = idx <= currentIdx
+                      const done = !isDisputed && idx <= currentIdx
                       return (
                         <div
                           key={step}
@@ -428,6 +608,138 @@ export const Market: React.FC = () => {
                         </div>
                       )
                     })}
+                  </div>
+
+                  {/* OMNI CHAT INSIDE ESCROW */}
+                  <div className="rounded-xl bg-slate-50 dark:bg-[#0f0f19] border border-slate-200 dark:border-white/10 overflow-hidden">
+                    <div className="px-4 py-2.5 border-b border-slate-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
+                        <MessageSquare className="h-3.5 w-3.5 text-[#22d3ee]" />
+                        <span>Escrow Order Chat · {order.id}</span>
+                      </span>
+
+                      <div className="flex items-center gap-1 p-0.5 rounded-lg bg-white dark:bg-[#16161f] border border-slate-200 dark:border-white/10 text-[11px]">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setChatRole((prev) => ({ ...prev, [order.id]: 'buyer' }))
+                          }
+                          className={`px-2 py-0.5 rounded-md cursor-pointer ${
+                            activeChatRole === 'buyer'
+                              ? 'omni-gradient-bg text-white font-semibold'
+                              : 'text-slate-500'
+                          }`}
+                        >
+                          Buyer ({order.buyer})
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setChatRole((prev) => ({ ...prev, [order.id]: 'seller' }))
+                          }
+                          className={`px-2 py-0.5 rounded-md cursor-pointer ${
+                            activeChatRole === 'seller'
+                              ? 'omni-gradient-bg text-white font-semibold'
+                              : 'text-slate-500'
+                          }`}
+                        >
+                          Seller ({order.seller})
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Chat Messages */}
+                    <div className="p-4 space-y-2.5 max-h-64 overflow-y-auto">
+                      {(order.messages || []).map((msg) => {
+                        if (msg.role === 'system') {
+                          return (
+                            <div key={msg.id} className="flex justify-center">
+                              <div className="px-3 py-1 rounded-lg bg-[#a855f7]/10 border border-[#a855f7]/25 text-[11px] text-slate-700 dark:text-slate-300 text-center">
+                                <span className="font-semibold text-[#22d3ee]">System: </span>
+                                {msg.text} ·{' '}
+                                <span className="opacity-70 tabular-nums">
+                                  {new Date(msg.timestamp).toLocaleTimeString([], {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                  })}
+                                </span>
+                              </div>
+                            </div>
+                          )
+                        }
+
+                        const isBuyer = msg.role === 'buyer'
+                        return (
+                          <div
+                            key={msg.id}
+                            className={`flex ${isBuyer ? 'justify-end' : 'justify-start'}`}
+                          >
+                            <div
+                              className={`max-w-md rounded-xl px-3.5 py-2 text-xs space-y-1.5 ${
+                                isBuyer
+                                  ? 'omni-gradient-bg text-white'
+                                  : 'bg-white dark:bg-[#16161f] border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-200'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-4 text-[10px] opacity-80">
+                                <span className="font-semibold">{msg.sender}</span>
+                                <span className="tabular-nums">
+                                  {new Date(msg.timestamp).toLocaleTimeString([], {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                  })}
+                                </span>
+                              </div>
+                              {msg.text && <p className="leading-relaxed">{msg.text}</p>}
+                              {msg.imageUrl && (
+                                <img
+                                  src={msg.imageUrl}
+                                  alt="Chat attachment"
+                                  className="max-h-40 rounded-lg border border-white/20 object-cover"
+                                />
+                              )}
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+
+                    {/* Chat Input */}
+                    <form
+                      onSubmit={(e) => handleSendEscrowChat(order.id, e)}
+                      className="p-3 border-t border-slate-200 dark:border-white/10 flex flex-wrap sm:flex-nowrap items-center gap-2"
+                    >
+                      <input
+                        type="text"
+                        value={chatText[order.id] || ''}
+                        onChange={(e) =>
+                          setChatText((prev) => ({ ...prev, [order.id]: e.target.value }))
+                        }
+                        placeholder={`Message as ${activeChatRole === 'buyer' ? order.buyer : order.seller}...`}
+                        className="flex-1 h-9 px-3 rounded-lg text-xs bg-white dark:bg-[#16161f] border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:outline-none focus:border-[#a855f7]"
+                      />
+                      <label
+                        title="Attach image"
+                        className="h-9 px-2.5 rounded-lg text-xs bg-white dark:bg-[#16161f] border border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 flex items-center gap-1 cursor-pointer shrink-0"
+                      >
+                        <ImageIcon className="h-3.5 w-3.5 text-[#22d3ee]" />
+                        <span>{chatImage[order.id] ? '1 Image' : 'Image'}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handleEscrowChatImage(order.id, e)}
+                          className="hidden"
+                        />
+                      </label>
+                      <button
+                        type="submit"
+                        disabled={sendingChatId === order.id}
+                        className="h-9 px-3.5 rounded-lg text-xs font-semibold text-white omni-gradient-bg flex items-center gap-1 shrink-0 cursor-pointer"
+                      >
+                        <Send className="h-3 w-3" />
+                        <span>Send</span>
+                      </button>
+                    </form>
                   </div>
                 </div>
               )

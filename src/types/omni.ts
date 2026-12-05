@@ -5,6 +5,8 @@ export type ModuleId =
   | 'explorer'
   | 'bank'
   | 'market'
+  | 'disputes'
+  | 'merchant'
   | 'ai'
   | 'node'
   | 'wallet'
@@ -172,6 +174,7 @@ export interface MarketProduct {
   imageUrl?: string
   visualVariant: 'photo' | 'vector'
   accentTone: 'violet' | 'cyan' | 'emerald' | 'amber'
+  stock?: number
   createdAt: string
 }
 
@@ -180,6 +183,16 @@ export type EscrowStage =
   | 'Seller Shipped'
   | 'Buyer Confirmed'
   | 'Funds Released'
+  | 'DISPUTED - Under Review'
+
+export interface EscrowChatMessage {
+  id: string
+  sender: string
+  role: 'buyer' | 'seller' | 'system'
+  text: string
+  imageUrl?: string
+  timestamp: string
+}
 
 export interface EscrowOrder {
   id: string
@@ -189,9 +202,48 @@ export interface EscrowOrder {
   buyer: string
   seller: string
   stage: EscrowStage
+  fundsFrozen?: boolean
+  disputeId?: string
+  disputeResolution?: 'Refund Buyer' | 'Release to Seller'
   createdAt: string
   updatedAt: string
   trackingCode: string
+  messages: EscrowChatMessage[]
+}
+
+export interface DisputeEvidence {
+  id: string
+  submittedBy: string
+  note: string
+  imageUrl?: string
+  timestamp: string
+}
+
+export interface DisputeCase {
+  id: string
+  orderId: string
+  productTitle: string
+  amount: number
+  buyer: string
+  seller: string
+  reason: string
+  status: 'DISPUTED - Under Review' | 'Resolved - Refunded Buyer' | 'Resolved - Released to Seller'
+  fundsFrozen: boolean
+  decision?: 'Refund Buyer' | 'Release to Seller'
+  createdAt: string
+  updatedAt: string
+  evidence: DisputeEvidence[]
+}
+
+export interface MerchantState {
+  seller: string
+  salesTodayPi: number
+  totalOrders: number
+  rating: number
+  withdrawableBalance: number
+  dailySales7d: Array<{ day: string; salesPi: number; orders: number }>
+  productEdits: Record<string, { price?: number; stock?: number }>
+  deletedProductIds: string[]
 }
 
 export interface NodeValidator {

@@ -4,9 +4,11 @@ import { safeFetchJson } from '../lib/safeFetch'
 import type {
   AppSettings,
   BankState,
+  DisputeCase,
   EscrowOrder,
   ExplorerOverviewData,
   MarketProduct,
+  MerchantState,
   ModuleId,
   NetworkId,
   UserSession,
@@ -38,6 +40,12 @@ interface OmniContextValue {
   refreshMarketState: () => Promise<void>
   setEscrowOrders: React.Dispatch<React.SetStateAction<EscrowOrder[]>>
   addCustomProduct: (product: MarketProduct) => void
+  disputes: DisputeCase[]
+  setDisputes: React.Dispatch<React.SetStateAction<DisputeCase[]>>
+  refreshDisputes: () => Promise<void>
+  merchantState: MerchantState | null
+  setMerchantState: React.Dispatch<React.SetStateAction<MerchantState | null>>
+  refreshMerchantState: () => Promise<void>
   session: UserSession
   setSession: React.Dispatch<React.SetStateAction<UserSession>>
   settings: AppSettings
@@ -72,6 +80,8 @@ export const OmniProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [bankState, setBankState] = useState<BankState | null>(null)
   const [customProducts, setCustomProducts] = useState<MarketProduct[]>([])
   const [escrowOrders, setEscrowOrders] = useState<EscrowOrder[]>([])
+  const [disputes, setDisputes] = useState<DisputeCase[]>([])
+  const [merchantState, setMerchantState] = useState<MerchantState | null>(null)
   const [wsConnected, setWsConnected] = useState(false)
   const [aiDrawerOpen, setAiDrawerOpen] = useState(false)
   const [toasts, setToasts] = useState<ToastItem[]>([])
@@ -164,6 +174,20 @@ export const OmniProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [])
 
+  const refreshDisputes = useCallback(async () => {
+    const res = await safeFetchJson<{ disputes?: DisputeCase[] }>('/api/disputes')
+    if (res.ok && res.data) {
+      setDisputes(res.data.disputes || [])
+    }
+  }, [])
+
+  const refreshMerchantState = useCallback(async () => {
+    const res = await safeFetchJson<MerchantState>('/api/merchant/state')
+    if (res.ok && res.data) {
+      setMerchantState(res.data)
+    }
+  }, [])
+
   useEffect(() => {
     setOverviewLoading(true)
     refreshOverview()
@@ -174,10 +198,12 @@ export const OmniProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     refreshBankState()
     refreshMarketState()
+    refreshDisputes()
+    refreshMerchantState()
     safeFetchJson<UserSession>('/api/auth/session').then((res) => {
       if (res.ok && res.data) setSession(res.data)
     })
-  }, [refreshBankState, refreshMarketState])
+  }, [refreshBankState, refreshMarketState, refreshDisputes, refreshMerchantState])
 
   // WebSocket live feed subscription
   useEffect(() => {
@@ -234,7 +260,19 @@ export const OmniProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setCustomProducts((prev) => [product, ...prev])
   }, [])
 
+  const deletedIds = new Set(merchantState?.deletedProductIds || [])
+  const edits = merchantState?.productEdits || {}
   const products = [...customProducts, ...MARKET_SEED_PRODUCTS]
+    .filter((p) => !deletedIds.has(p.id))
+    .map((p) => {
+      const patch = edits[p.id]
+      if (!patch) return { ...p, stock: p.stock ?? 10 }
+      return {
+        ...p,
+        price: patch.price ?? p.price,
+        stock: patch.stock ?? p.stock ?? 10,
+      }
+    })
 
   return (
     <OmniContext.Provider
@@ -258,6 +296,12 @@ export const OmniProvider: React.FC<{ children: React.ReactNode }> = ({ children
         refreshMarketState,
         setEscrowOrders,
         addCustomProduct,
+        disputes,
+        setDisputes,
+        refreshDisputes,
+        merchantState,
+        setMerchantState,
+        refreshMerchantState,
         session,
         setSession,
         settings,
