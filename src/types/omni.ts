@@ -1,0 +1,229 @@
+export type NetworkId = 'mainnet' | 'testnet'
+
+export type ModuleId =
+  | 'dashboard'
+  | 'explorer'
+  | 'bank'
+  | 'market'
+  | 'ai'
+  | 'node'
+  | 'wallet'
+  | 'devhub'
+  | 'settings'
+
+export interface NormalizedTransaction {
+  id: string
+  hash: string
+  ledger: number
+  createdAt: string
+  sourceAccount: string
+  receiverAccount: string
+  senderLabel: string
+  receiverLabel: string
+  amount: string
+  assetCode: string
+  feeCharged: string
+  memo: string
+  memoType: string
+  successful: boolean
+  operationCount: number
+  humanSentence: string
+  horizonUrl: string
+  isSimulated?: boolean
+}
+
+export interface NormalizedOperation {
+  id: string
+  type: string
+  sourceAccount: string
+  to?: string
+  from?: string
+  amount?: string
+  assetCode?: string
+  createdAt: string
+  transactionHash: string
+  successful: boolean
+  humanSummary: string
+}
+
+export interface NormalizedLedger {
+  id: string
+  sequence: number
+  hash: string
+  closedAt: string
+  successfulTransactionCount: number
+  failedTransactionCount: number
+  operationCount: number
+  totalCoins: string
+  feePool: string
+  baseFeeInStroops: number
+}
+
+export interface AccountBalanceItem {
+  assetType: string
+  assetCode: string
+  assetIssuer?: string
+  balance: string
+  limit?: string
+}
+
+export interface WalletRiskAssessment {
+  address: string
+  trustScore: number
+  riskLevel: 'Trusted' | 'Caution' | 'High Risk'
+  summary: string
+  signals: string[]
+  accountAgeDays: number
+  txCountAnalyzed: number
+}
+
+export interface AccountDetailData {
+  id: string
+  sequence: string
+  subentryCount: number
+  homeDomain?: string
+  lastModifiedLedger: number
+  createdAt: string
+  balances: AccountBalanceItem[]
+  signers: Array<{ key: string; weight: number; type: string }>
+  recentTransactions: NormalizedTransaction[]
+  risk: WalletRiskAssessment
+  horizonUrl: string
+}
+
+export interface ExplorerOverviewData {
+  network: NetworkId
+  source: 'horizon-live' | 'cache-fallback'
+  latestLedger: NormalizedLedger | null
+  transactions: NormalizedTransaction[]
+  ledgers: NormalizedLedger[]
+  operations: NormalizedOperation[]
+  txPerHourSeries: Array<{ hour: string; transactions: number; operations: number }>
+  newAccountsSeries: Array<{ day: string; accounts: number }>
+  stats: {
+    totalPioneers: string
+    mainnetStatus: string
+    txToday: number
+    activeNodes: number
+  }
+}
+
+export interface BankTransaction {
+  id: string
+  type: 'sent' | 'received' | 'invoice'
+  counterparty: string
+  counterpartyAddress: string
+  amount: number
+  memo: string
+  timestamp: string
+  status: 'Completed' | 'Pending'
+}
+
+export interface BankInvoice {
+  id: string
+  amount: number
+  description: string
+  paymentLink: string
+  createdAt: string
+  status: 'Open' | 'Paid'
+}
+
+export interface LockupPosition {
+  id: string
+  amount: number
+  durationMonths: 3 | 6 | 12
+  apy: number
+  startedAt: string
+  unlockAt: string
+  progressPct: number
+  estimatedReward: number
+}
+
+export interface BankState {
+  username: string
+  availableBalance: number
+  lockedBalance: number
+  testnetBalance: number
+  transactions: BankTransaction[]
+  invoices: BankInvoice[]
+  lockups: LockupPosition[]
+}
+
+export type MarketCategory =
+  | 'All'
+  | 'Electronics'
+  | 'Fashion'
+  | 'Food'
+  | 'Digital Services'
+  | 'Gaming'
+
+export interface MarketProduct {
+  id: string
+  title: string
+  price: number
+  category: Exclude<MarketCategory, 'All'>
+  seller: string
+  sellerAddress: string
+  sellerTrustScore: number
+  rating: number
+  reviewCount: number
+  location: string
+  description: string
+  imageUrl?: string
+  visualVariant: 'photo' | 'vector'
+  accentTone: 'violet' | 'cyan' | 'emerald' | 'amber'
+  createdAt: string
+}
+
+export type EscrowStage =
+  | 'Escrow Funded'
+  | 'Seller Shipped'
+  | 'Buyer Confirmed'
+  | 'Funds Released'
+
+export interface EscrowOrder {
+  id: string
+  productId: string
+  productTitle: string
+  amount: number
+  buyer: string
+  seller: string
+  stage: EscrowStage
+  createdAt: string
+  updatedAt: string
+  trackingCode: string
+}
+
+export interface NodeValidator {
+  rank: number
+  name: string
+  country: string
+  region: 'Indonesia' | 'Global'
+  city: string
+  uptime: number
+  validatedToday: number
+  score: number
+  status: 'Online' | 'Degraded' | 'Offline'
+  latencyMs: number
+  version: string
+  coordinates: { x: number; y: number }
+}
+
+export interface UserSession {
+  authenticated: boolean
+  method: 'pioneer-sdk' | 'email'
+  username: string
+  email: string
+  walletAddress: string
+  verified: boolean
+}
+
+export interface AppSettings {
+  language: 'en' | 'id'
+  theme: 'dark' | 'light'
+  notifications: {
+    liveTransactions: boolean
+    escrowAlerts: boolean
+    nodeDowntime: boolean
+  }
+}

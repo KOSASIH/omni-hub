@@ -1,0 +1,279 @@
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { MARKET_SEED_PRODUCTS } from '../data/marketSeed'
+import type {
+  AppSettings,
+  BankState,
+  EscrowOrder,
+  ExplorerOverviewData,
+  MarketProduct,
+  ModuleId,
+  NetworkId,
+  UserSession,
+} from '../types/omni'
+
+export interface ToastItem {
+  id: string
+  tone: 'success' | 'error' | 'info'
+  message: string
+}
+
+interface OmniContextValue {
+  activeModule: ModuleId
+  setActiveModule: (mod: ModuleId) => void
+  network: NetworkId
+  setNetwork: (net: NetworkId) => void
+  overview: ExplorerOverviewData | null
+  overviewLoading: boolean
+  refreshOverview: () => Promise<void>
+  selectedTxHash: string | null
+  openTxInExplorer: (hash: string) => void
+  selectedAccountId: string | null
+  openAccountInExplorer: (address: string) => void
+  bankState: BankState | null
+  refreshBankState: () => Promise<void>
+  setBankState: React.Dispatch<React.SetStateAction<BankState | null>>
+  products: MarketProduct[]
+  escrowOrders: EscrowOrder[]
+  refreshMarketState: () => Promise<void>
+  setEscrowOrders: React.Dispatch<React.SetStateAction<EscrowOrder[]>>
+  addCustomProduct: (product: MarketProduct) => void
+  session: UserSession
+  setSession: React.Dispatch<React.SetStateAction<UserSession>>
+  settings: AppSettings
+  updateSettings: (next: Partial<AppSettings>) => void
+  toasts: ToastItem[]
+  notify: (message: string, tone?: ToastItem['tone']) => void
+  dismissToast: (id: string) => void
+  wsConnected: boolean
+  aiDrawerOpen: boolean
+  setAiDrawerOpen: (open: boolean) => void
+}
+
+const OmniContext = createContext<OmniContextValue | null>(null)
+
+const DEFAULT_SETTINGS: AppSettings = {
+  language: 'en',
+  theme: 'dark',
+  notifications: {
+    liveTransactions: true,
+    escrowAlerts: true,
+    nodeDowntime: true,
+  },
+}
+
+export const OmniProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [activeModule, setActiveModule] = useState<ModuleId>('dashboard')
+  const [network, setNetwork] = useState<NetworkId>('testnet')
+  const [overview, setOverview] = useState<ExplorerOverviewData | null>(null)
+  const [overviewLoading, setOverviewLoading] = useState(true)
+  const [selectedTxHash, setSelectedTxHash] = useState<string | null>(null)
+  const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null)
+  const [bankState, setBankState] = useState<BankState | null>(null)
+  const [customProducts, setCustomProducts] = useState<MarketProduct[]>([])
+  const [escrowOrders, setEscrowOrders] = useState<EscrowOrder[]>([])
+  const [wsConnected, setWsConnected] = useState(false)
+  const [aiDrawerOpen, setAiDrawerOpen] = useState(false)
+  const [toasts, setToasts] = useState<ToastItem[]>([])
+  const [session, setSession] = useState<UserSession>({
+    authenticated: true,
+    method: 'pioneer-sdk',
+    username: '@kosasih',
+    email: 'kosasih@omnihub.community',
+    walletAddress: 'GCKOSASIH7XOMNIHUB88MAINNETVALIDATOR991A',
+    verified: true,
+  })
+  const [settings, setSettings] = useState<AppSettings>(() => {
+    try {
+      const saved = localStorage.getItem('omni_hub_settings')
+      if (saved) return { ...DEFAULT_SETTINGS, ...JSON.parse(saved) }
+    } catch {
+      // ignore storage errors
+    }
+    return DEFAULT_SETTINGS
+  })
+
+  const notify = useCallback((message: string, tone: ToastItem['tone'] = 'success') => {
+    const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
+    setToasts((prev) => [...prev.slice(-3), { id, tone, message }])
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id))
+    }, 4000)
+  }, [])
+
+  const dismissToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id))
+  }, [])
+
+  const updateSettings = useCallback((next: Partial<AppSettings>) => {
+    setSettings((prev) => {
+      const merged = {
+        ...prev,
+        ...next,
+        notifications: {
+          ...prev.notifications,
+          ...(next.notifications || {}),
+        },
+      }
+      try {
+        localStorage.setItem('omni_hub_settings', JSON.stringify(merged))
+      } catch {
+        // ignore
+      }
+      return merged
+    })
+  }, [])
+
+  useEffect(() => {
+    const root = document.documentElement
+    if (settings.theme === 'dark') {
+      root.classList.add('dark')
+    } else {
+      root.classList.remove('dark')
+    }
+  }, [settings.theme])
+
+  const refreshOverview = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/horizon/overview?network=${network}`)
+      if (!res.ok) throw new Error('Failed to fetch Horizon overview')
+      const data: ExplorerOverviewData = await res.json()
+      setOverview(data)
+    } catch (err) {
+      console.error(err)
+    } finally {
+      setOverviewLoading(false)
+    }
+  }, [network])
+
+  const refreshBankState = useCallback(async () => {
+    try {
+      const res = await fetch('/api/bank/state')
+      if (res.ok) {
+        setBankState(await res.json())
+      }
+    } catch {
+      // ignore
+    }
+  }, [])
+
+  const refreshMarketState = useCallback(async () => {
+    try {
+      const res = await fetch('/api/market/state')
+      if (res.ok) {
+        const data = await res.json()
+        setCustomProducts(data.customListings || [])
+        setEscrowOrders(data.escrowOrders || [])
+      }
+    } catch {
+      // ignore
+    }
+  }, [])
+
+  useEffect(() => {
+    setOverviewLoading(true)
+    refreshOverview()
+    const timer = setInterval(refreshOverview, 10_000)
+    return () => clearInterval(timer)
+  }, [refreshOverview])
+
+  useEffect(() => {
+    refreshBankState()
+    refreshMarketState()
+    fetch('/api/auth/session')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((s) => {
+        if (s) setSession(s)
+      })
+      .catch(() => {})
+  }, [refreshBankState, refreshMarketState])
+
+  // WebSocket live feed subscription
+  useEffect(() => {
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+    const ws = new WebSocket(`${protocol}//${window.location.host}/ws`)
+    ws.onopen = () => setWsConnected(true)
+    ws.onclose = () => setWsConnected(false)
+    ws.onerror = () => setWsConnected(false)
+    ws.onmessage = (event) => {
+      try {
+        const msg = JSON.parse(event.data)
+        if (msg.type === 'horizon_tick' && Array.isArray(msg.transactions) && network === 'testnet') {
+          setOverview((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  transactions: msg.transactions.length ? msg.transactions : prev.transactions,
+                  latestLedger: msg.latestLedger || prev.latestLedger,
+                }
+              : prev
+          )
+        }
+      } catch {
+        // ignore malformed packets
+      }
+    }
+    return () => ws.close()
+  }, [network])
+
+  const openTxInExplorer = useCallback((hash: string) => {
+    setSelectedAccountId(null)
+    setSelectedTxHash(hash)
+    setActiveModule('explorer')
+  }, [])
+
+  const openAccountInExplorer = useCallback((address: string) => {
+    setSelectedTxHash(null)
+    setSelectedAccountId(address)
+    setActiveModule('explorer')
+  }, [])
+
+  const addCustomProduct = useCallback((product: MarketProduct) => {
+    setCustomProducts((prev) => [product, ...prev])
+  }, [])
+
+  const products = [...customProducts, ...MARKET_SEED_PRODUCTS]
+
+  return (
+    <OmniContext.Provider
+      value={{
+        activeModule,
+        setActiveModule,
+        network,
+        setNetwork,
+        overview,
+        overviewLoading,
+        refreshOverview,
+        selectedTxHash,
+        openTxInExplorer,
+        selectedAccountId,
+        openAccountInExplorer,
+        bankState,
+        refreshBankState,
+        setBankState,
+        products,
+        escrowOrders,
+        refreshMarketState,
+        setEscrowOrders,
+        addCustomProduct,
+        session,
+        setSession,
+        settings,
+        updateSettings,
+        toasts,
+        notify,
+        dismissToast,
+        wsConnected,
+        aiDrawerOpen,
+        setAiDrawerOpen,
+      }}
+    >
+      {children}
+    </OmniContext.Provider>
+  )
+}
+
+export function useOmni() {
+  const ctx = useContext(OmniContext)
+  if (!ctx) throw new Error('useOmni must be used inside OmniProvider')
+  return ctx
+}

@@ -1,0 +1,53 @@
+import React from 'react'
+import { Layout } from './components/Layout'
+import { OnboardingModal } from './components/OnboardingModal'
+import { OmniProvider, useOmni } from './context/OmniContext'
+import { AiAssistant } from './pages/AiAssistant'
+import { Bank } from './pages/Bank'
+import { Dashboard } from './pages/Dashboard'
+import { DevHub } from './pages/DevHub'
+import { Explorer } from './pages/Explorer'
+import { Market } from './pages/Market'
+import { NodeDashboard } from './pages/NodeDashboard'
+import { Settings } from './pages/Settings'
+import { Wallet } from './pages/Wallet'
+
+const ActiveModuleView: React.FC = () => {
+  const { activeModule } = useOmni()
+
+  switch (activeModule) {
+    case 'dashboard':
+      return <Dashboard />
+    case 'explorer':
+      return <Explorer />
+    case 'bank':
+      return <Bank />
+    case 'market':
+      return <Market />
+    case 'ai':
+      return <AiAssistant />
+    case 'node':
+      return <NodeDashboard />
+    case 'wallet':
+      return <Wallet />
+    case 'devhub':
+      return <DevHub />
+    case 'settings':
+      return <Settings />
+    default:
+      return <Dashboard />
+  }
+}
+
+export function App() {
+  return (
+    <OmniProvider>
+      <Layout>
+        <ActiveModuleView />
+      </Layout>
+      <OnboardingModal />
+    </OmniProvider>
+  )
+}
+
+export default App

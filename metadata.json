@@ -1,0 +1,8 @@
+{
+  "name": "OMNI HUB",
+  "description": "One Hub for All - Explorer, Bank, Market, AI & Node",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
