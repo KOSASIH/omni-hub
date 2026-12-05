@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OMNI HUB - One Hub for All</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;font-family:system-ui}
+  body{background:#0a0a12;color:white;padding:20px}
+  .header{text-align:center;padding:40px 0}
+  .header h1{font-size:48px;background:linear-gradient(90deg,#a855f7,#22d3ee);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .header p{color:#aaa;margin-top:10px}
+  .disclaimer{background:#1a1a2e;border:1px solid #333;padding:12px;border-radius:10px;text-align:center;font-size:12px;color:#888;margin:20px 0}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+  .card{background:#16161f;border:1px solid #2a2a3a;padding:20px;border-radius:16px}
+  .card h3{font-size:18px;margin-bottom:8px}
+  .card p{font-size:13px;color:#aaa;line-height:1.5}
+  .card .icon{font-size:28px;margin-bottom:10px}
+  .search{margin:20px 0;display:flex;gap:10px}
+  .search input{flex:1;padding:14px;border-radius:12px;border:1px solid #333;background:#16161f;color:white;outline:none}
+  .search button{padding:14px 20px;border-radius:12px;border:none;background:linear-gradient(90deg,#a855f7,#22d3ee);color:white;font-weight:bold}
+  .stats{display:flex;gap:10px;margin:20px 0}
+  .stat{flex:1;background:#16161f;padding:15px;border-radius:12px;text-align:center}
+  .stat b{font-size:20px;display:block}
+  .stat span{font-size:11px;color:#888}
+  .footer{text-align:center;color:#555;font-size:11px;margin-top:30px}
+</style>
+</head>
+<body>
+  <div class="header">
+    <h1>OMNI HUB</h1>
+    <p>One Hub for All - Explorer, Bank, Market, AI & Node</p>
+  </div>
+
+  <div class="disclaimer">
+    Community-built for Pi Network Ecosystem. NOT an official Pi Core Team app.
+  </div>
+
+  <div class="search">
+    <input placeholder="Search wallet, transaction hash... e.g. GABC...">
+    <button>Search</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b>68M+</b><span>Pioneers</span></div>
+    <div class="stat"><b>Live</b><span>Mainnet</span></div>
+    <div class="stat"><b>7 in 1</b><span>Modules</span></div>
+  </div>
+
+  <div class="grid">
+    <div class="card"><div class="icon">🔍</div><h3>OMNI EXPLORER</h3><p>See Mainnet transactions in human language. Who sent what to who, for what.</p></div>
+    <div class="card"><div class="icon">🏦</div><h3>OMNI BANK</h3><p>Send by username. Create invoice. Lockup savings.</p></div>
+    <div class="card"><div class="icon">🛒</div><h3>OMNI MARKET</h3><p>Marketplace with escrow. No more scams.</p></div>
+    <div class="card"><div class="icon">🤖</div><h3>OMNI AI</h3><p>AI detects scam wallets & explains transactions.</p></div>
+    <div class="card"><div class="icon">🖥️</div><h3>OMNI NODE</h3><p>Monitor your Node live from your phone.</p></div>
+    <div class="card"><div class="icon">👛</div><h3>OMNI WALLET</h3><p>One view: Mainnet, Testnet & Lockup.</p></div>
+  </div>
+
+  <div class="footer">Built by KOSASIH • Under PiOS License • Phase 1: Omni Explorer</div>
+</body>
+</html>
