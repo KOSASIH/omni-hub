@@ -4,8 +4,10 @@ import {
   Code2,
   Compass,
   Cpu,
+  HandCoins,
   Landmark,
   LayoutDashboard,
+  MapPin,
   Menu,
   Scale,
   Search,
@@ -42,6 +44,8 @@ const SECONDARY_NAV: Array<{
 }> = [
   { id: 'merchant', icon: Store },
   { id: 'disputes', icon: Scale },
+  { id: 'lending', icon: HandCoins },
+  { id: 'pioneermap', icon: MapPin },
   { id: 'devhub', icon: Code2 },
   { id: 'settings', icon: Settings },
 ]

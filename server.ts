@@ -17,6 +17,7 @@ import type {
   DisputeCase,
   EscrowOrder,
   EscrowStage,
+  LoanOffer,
   MarketProduct,
   MerchantState,
   NetworkId,
@@ -223,6 +224,96 @@ const merchantState: MerchantState = {
   productEdits: {},
   deletedProductIds: [],
 }
+
+const loanOffers: LoanOffer[] = [
+  {
+    id: 'LND-3104',
+    borrower: '@budi',
+    amount: 120.0,
+    interestPct: 6.5,
+    durationDays: 30,
+    collateral: '125% Locked Pi Vault (150 Pi)',
+    trustScore: 95,
+    purpose: 'Expand Jakarta warehouse inventory for Aether Studio ANC batch',
+    status: 'Open',
+    escrowFrozen: false,
+    dueDate: new Date(Date.now() + 30 * 86_400_000).toISOString(),
+    createdAt: new Date(Date.now() - 4 * 3_600_000).toISOString(),
+  },
+  {
+    id: 'LND-3109',
+    borrower: '@siti',
+    amount: 65.0,
+    interestPct: 5.2,
+    durationDays: 14,
+    collateral: 'Verified Merchant Invoice Receivables',
+    trustScore: 96,
+    purpose: 'Aceh Gayo coffee bean harvest pre-order roasting run',
+    status: 'Open',
+    escrowFrozen: false,
+    dueDate: new Date(Date.now() + 14 * 86_400_000).toISOString(),
+    createdAt: new Date(Date.now() - 2 * 3_600_000).toISOString(),
+  },
+  {
+    id: 'LND-3115',
+    borrower: '@dewa',
+    amount: 210.0,
+    interestPct: 8.0,
+    durationDays: 60,
+    collateral: '130% Locked Pi Vault (273 Pi)',
+    trustScore: 94,
+    purpose: 'Custom anodized aluminum CNC keycap & keyboard shipment',
+    status: 'Open',
+    escrowFrozen: false,
+    dueDate: new Date(Date.now() + 60 * 86_400_000).toISOString(),
+    createdAt: new Date(Date.now() - 1 * 3_600_000).toISOString(),
+  },
+  {
+    id: 'LND-3088',
+    borrower: '@mina',
+    lender: '@kosasih',
+    amount: 85.0,
+    interestPct: 6.0,
+    durationDays: 30,
+    collateral: '120% Locked Pi Vault (102 Pi)',
+    trustScore: 93,
+    purpose: 'Nusantara Tech-Weave Jacket seasonal fabric restock',
+    status: 'Active',
+    escrowFrozen: true,
+    dueDate: new Date(Date.now() + 18 * 86_400_000).toISOString(),
+    createdAt: new Date(Date.now() - 12 * 86_400_000).toISOString(),
+  },
+  {
+    id: 'LND-3042',
+    borrower: '@alex',
+    lender: '@kosasih',
+    amount: 150.0,
+    interestPct: 7.0,
+    durationDays: 30,
+    collateral: 'Node Validator Bond (#184)',
+    trustScore: 97,
+    purpose: 'Singapore RPC NVMe cluster hardware upgrade',
+    status: 'Repaid',
+    escrowFrozen: false,
+    dueDate: new Date(Date.now() - 5 * 86_400_000).toISOString(),
+    createdAt: new Date(Date.now() - 35 * 86_400_000).toISOString(),
+  },
+  {
+    id: 'LND-3019',
+    borrower: '@reno_dev',
+    lender: '@kosasih',
+    amount: 40.0,
+    interestPct: 9.0,
+    durationDays: 14,
+    collateral: '115% Locked Pi Vault (46 Pi)',
+    trustScore: 78,
+    purpose: 'Short-term liquidity bridge for testnet tooling',
+    status: 'Overdue',
+    escrowFrozen: true,
+    dueDate: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+    createdAt: new Date(Date.now() - 16 * 86_400_000).toISOString(),
+  },
+]
 
 const nodeValidators: NodeValidator[] = [
   { rank: 1, name: 'Garuda Supernode ID-01', country: 'Indonesia', region: 'Indonesia', city: 'Jakarta', uptime: 99.98, validatedToday: 18420, score: 99.4, status: 'Online', latencyMs: 14, version: '20.4.1', coordinates: { x: 77, y: 58 } },
@@ -879,6 +970,106 @@ async function startServer() {
       status: 'Completed',
     })
     return res.json({ withdrawn: amount, merchantState, bankState })
+  })
+
+  // P2P Lending (Escrow-Backed) Routes
+  app.get('/api/lending/state', (_req, res) => {
+    res.json({ loans: loanOffers })
+  })
+
+  app.post('/api/lending/request', (req, res) => {
+    const { amount, interestPct, durationDays, collateral, purpose } = req.body || {}
+    const parsedAmt = Number(amount)
+    const parsedInt = Number(interestPct)
+    const parsedDur = Number(durationDays)
+    if (
+      !Number.isFinite(parsedAmt) ||
+      parsedAmt <= 0 ||
+      !Number.isFinite(parsedInt) ||
+      parsedInt <= 0 ||
+      !Number.isFinite(parsedDur) ||
+      parsedDur <= 0
+    ) {
+      return res.status(400).json({ error: 'Valid positive amount, interest %, and duration are required.' })
+    }
+    const newLoan: LoanOffer = {
+      id: `LND-${Math.floor(3200 + Math.random() * 699)}`,
+      borrower: currentSession.username,
+      amount: parsedAmt,
+      interestPct: parsedInt,
+      durationDays: parsedDur,
+      collateral: String(collateral || '120% Locked Pi Vault').trim(),
+      trustScore: 96,
+      purpose: String(purpose || 'Ecosystem working capital request').trim(),
+      status: 'Open',
+      escrowFrozen: false,
+      dueDate: new Date(Date.now() + parsedDur * 86_400_000).toISOString(),
+      createdAt: new Date().toISOString(),
+    }
+    loanOffers.unshift(newLoan)
+    return res.json({ loan: newLoan, loans: loanOffers })
+  })
+
+  app.post('/api/lending/:id/fund', (req, res) => {
+    const loan = loanOffers.find((l) => l.id === req.params.id)
+    if (!loan) return res.status(404).json({ error: 'Loan offer not found.' })
+    if (loan.status !== 'Open') {
+      return res.status(400).json({ error: 'Loan is already funded or closed.' })
+    }
+    if (loan.amount > bankState.availableBalance) {
+      return res.status(400).json({ error: 'Insufficient Mainnet balance to fund loan escrow.' })
+    }
+
+    bankState.availableBalance = Number((bankState.availableBalance - loan.amount).toFixed(4))
+    bankState.lockedBalance = Number((bankState.lockedBalance + loan.amount).toFixed(4))
+    bankState.transactions.unshift({
+      id: `bk-lnd-${Date.now()}`,
+      type: 'sent',
+      counterparty: loan.borrower,
+      counterpartyAddress: 'OMNI_LENDING_ESCROW',
+      amount: loan.amount,
+      memo: `P2P Loan Escrow funded (${loan.id})`,
+      timestamp: new Date().toISOString(),
+      status: 'Completed',
+    })
+
+    loan.lender = currentSession.username
+    loan.status = 'Active'
+    loan.escrowFrozen = true
+    loan.dueDate = new Date(Date.now() + loan.durationDays * 86_400_000).toISOString()
+
+    return res.json({ loan, loans: loanOffers, bankState })
+  })
+
+  app.post('/api/lending/:id/repay', (req, res) => {
+    const loan = loanOffers.find((l) => l.id === req.params.id)
+    if (!loan) return res.status(404).json({ error: 'Loan not found.' })
+    if (loan.status !== 'Active' && loan.status !== 'Overdue') {
+      return res.status(400).json({ error: 'Only Active or Overdue loans can be repaid.' })
+    }
+    const interest = Number(((loan.amount * loan.interestPct) / 100).toFixed(2))
+    const totalPayout = Number((loan.amount + interest).toFixed(2))
+
+    bankState.lockedBalance = Math.max(
+      0,
+      Number((bankState.lockedBalance - loan.amount).toFixed(4))
+    )
+    bankState.availableBalance = Number((bankState.availableBalance + totalPayout).toFixed(4))
+    bankState.transactions.unshift({
+      id: `bk-rep-${Date.now()}`,
+      type: 'received',
+      counterparty: loan.borrower,
+      counterpartyAddress: loan.id,
+      amount: totalPayout,
+      memo: `P2P Loan repaid + ${interest} Pi interest (${loan.id})`,
+      timestamp: new Date().toISOString(),
+      status: 'Completed',
+    })
+
+    loan.status = 'Repaid'
+    loan.escrowFrozen = false
+
+    return res.json({ loan, loans: loanOffers, bankState, interest, totalPayout })
   })
 
   // Node Telemetry Routes

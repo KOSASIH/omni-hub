@@ -11,6 +11,8 @@ import { Explorer } from './pages/Explorer'
 import { Market } from './pages/Market'
 import { MerchantDashboard } from './pages/MerchantDashboard'
 import { NodeDashboard } from './pages/NodeDashboard'
+import { P2PLending } from './pages/P2PLending'
+import { PioneerMap } from './pages/PioneerMap'
 import { Settings } from './pages/Settings'
 import { Wallet } from './pages/Wallet'
 
@@ -30,6 +32,10 @@ const ActiveModuleView: React.FC = () => {
       return <DisputeCenter />
     case 'merchant':
       return <MerchantDashboard />
+    case 'lending':
+      return <P2PLending />
+    case 'pioneermap':
+      return <PioneerMap />
     case 'ai':
       return <AiAssistant />
     case 'node':

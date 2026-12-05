@@ -7,6 +7,7 @@ import type {
   DisputeCase,
   EscrowOrder,
   ExplorerOverviewData,
+  LoanOffer,
   MarketProduct,
   MerchantState,
   ModuleId,
@@ -46,6 +47,9 @@ interface OmniContextValue {
   merchantState: MerchantState | null
   setMerchantState: React.Dispatch<React.SetStateAction<MerchantState | null>>
   refreshMerchantState: () => Promise<void>
+  loans: LoanOffer[]
+  setLoans: React.Dispatch<React.SetStateAction<LoanOffer[]>>
+  refreshLoans: () => Promise<void>
   session: UserSession
   setSession: React.Dispatch<React.SetStateAction<UserSession>>
   settings: AppSettings
@@ -82,6 +86,7 @@ export const OmniProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [escrowOrders, setEscrowOrders] = useState<EscrowOrder[]>([])
   const [disputes, setDisputes] = useState<DisputeCase[]>([])
   const [merchantState, setMerchantState] = useState<MerchantState | null>(null)
+  const [loans, setLoans] = useState<LoanOffer[]>([])
   const [wsConnected, setWsConnected] = useState(false)
   const [aiDrawerOpen, setAiDrawerOpen] = useState(false)
   const [toasts, setToasts] = useState<ToastItem[]>([])
@@ -188,6 +193,13 @@ export const OmniProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [])
 
+  const refreshLoans = useCallback(async () => {
+    const res = await safeFetchJson<{ loans?: LoanOffer[] }>('/api/lending/state')
+    if (res.ok && res.data) {
+      setLoans(res.data.loans || [])
+    }
+  }, [])
+
   useEffect(() => {
     setOverviewLoading(true)
     refreshOverview()
@@ -200,10 +212,11 @@ export const OmniProvider: React.FC<{ children: React.ReactNode }> = ({ children
     refreshMarketState()
     refreshDisputes()
     refreshMerchantState()
+    refreshLoans()
     safeFetchJson<UserSession>('/api/auth/session').then((res) => {
       if (res.ok && res.data) setSession(res.data)
     })
-  }, [refreshBankState, refreshMarketState, refreshDisputes, refreshMerchantState])
+  }, [refreshBankState, refreshMarketState, refreshDisputes, refreshMerchantState, refreshLoans])
 
   // WebSocket live feed subscription
   useEffect(() => {
@@ -302,6 +315,9 @@ export const OmniProvider: React.FC<{ children: React.ReactNode }> = ({ children
         merchantState,
         setMerchantState,
         refreshMerchantState,
+        loans,
+        setLoans,
+        refreshLoans,
         session,
         setSession,
         settings,

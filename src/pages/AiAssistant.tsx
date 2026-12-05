@@ -30,10 +30,11 @@ interface ChatMessage {
 }
 
 const SUGGESTION_CHIPS = [
-  'Is this wallet safe?',
+  'What is Pi price today?',
+  'Is this seller trusted?',
+  'Recommend best keyboard under 50 Pi?',
   'Explain last transaction',
-  'How to lockup?',
-  'Market price insight',
+  'Is this wallet safe?',
 ]
 
 const SAMPLE_WALLETS = [
@@ -45,7 +46,16 @@ const SAMPLE_WALLETS = [
 ]
 
 export const AiAssistant: React.FC = () => {
-  const { network, overview, session } = useOmni()
+  const {
+    network,
+    overview,
+    session,
+    products,
+    escrowOrders,
+    disputes,
+    merchantState,
+    loans,
+  } = useOmni()
   const [mode, setMode] = useState<AiMode>('chat')
   const [offlineMode, setOfflineMode] = useState<boolean>(false)
 
@@ -54,7 +64,7 @@ export const AiAssistant: React.FC = () => {
     {
       id: 'welcome-msg',
       role: 'model',
-      text: `Hello ${session.username}. I am OMNI AI. Ask me to explain Horizon transactions, audit a wallet for safety signals, explain lockup APY mechanics, or explore market utility insights.`,
+      text: `Hello ${session.username}. I am OMNI AI. Ask me about today's Pi ecosystem price insight, seller trust ratings, product recommendations from OMNI Market, P2P lending offers, or Horizon transactions.`,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     },
   ])
@@ -104,11 +114,6 @@ export const AiAssistant: React.FC = () => {
       await handleCheckWallet()
       return
     }
-    if (trimmed === 'Market price insight') {
-      setMode('price-insight')
-      await runPriceInsight()
-      return
-    }
 
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
@@ -128,6 +133,13 @@ export const AiAssistant: React.FC = () => {
         history: nextHistory,
         network,
         overview,
+        hubContext: {
+          products,
+          escrowOrders,
+          disputes,
+          merchantState,
+          loans,
+        },
       })
       if (result.mode === 'offline') setOfflineMode(true)
       setMessages((prev) => [

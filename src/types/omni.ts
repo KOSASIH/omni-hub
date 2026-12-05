@@ -7,6 +7,8 @@ export type ModuleId =
   | 'market'
   | 'disputes'
   | 'merchant'
+  | 'lending'
+  | 'pioneermap'
   | 'ai'
   | 'node'
   | 'wallet'
@@ -244,6 +246,38 @@ export interface MerchantState {
   dailySales7d: Array<{ day: string; salesPi: number; orders: number }>
   productEdits: Record<string, { price?: number; stock?: number }>
   deletedProductIds: string[]
+}
+
+export type LoanStatus = 'Open' | 'Active' | 'Repaid' | 'Overdue'
+
+export interface LoanOffer {
+  id: string
+  borrower: string
+  lender?: string
+  amount: number
+  interestPct: number
+  durationDays: number
+  collateral: string
+  trustScore: number
+  purpose: string
+  status: LoanStatus
+  escrowFrozen: boolean
+  dueDate: string
+  createdAt: string
+}
+
+export interface PioneerMerchantPin {
+  id: string
+  city: string
+  country: string
+  merchantName: string
+  handle: string
+  rating: number
+  trustScore: number
+  distanceKm: number
+  joinedAt: string
+  coordinates: { x: number; y: number }
+  products: Array<{ title: string; price: number }>
 }
 
 export interface NodeValidator {
