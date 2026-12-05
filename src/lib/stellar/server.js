@@ -13,7 +13,7 @@ export const defaultNetworkAddresses = {
  * some helper functions. These helpers are more easily mocked for testing then
  * direct use of sdk fluent api.
  */
-class WrappedServer extends sdk.Server {
+class WrappedServer extends sdk.Horizon.Server {
   constructor (networkType, networkAddress, storage) {
     try {
       // allowHttp: public/test use HTTPS; local can use HTTP

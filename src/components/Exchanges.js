@@ -6,7 +6,8 @@ import Table from 'react-bootstrap/lib/Table'
 import { FormattedMessage, injectIntl } from 'react-intl'
 import isEmpty from 'lodash/isEmpty'
 
-import { decentralized, centralized } from '../data/exchanges.json'
+import exchanges from '../data/exchanges.json'
+const { decentralized, centralized } = exchanges
 import { setTitle } from '../lib/utils'
 import AccountLink from './shared/AccountLink'
 import Logo from './shared/Logo'

@@ -2,10 +2,11 @@ import has from 'lodash/has'
 import PropTypes from 'prop-types'
 
 import distributers from './distributers'
-import {
-  centralized as centralizedExchanges,
-  decentralized as decentralizedExchanges
-} from './exchanges.json'
+import exchanges from './exchanges.json'
+const {
+  centralized: centralizedExchanges,
+  decentralized: decentralizedExchanges
+} = exchanges
 import inflationPools from './inflation_pools'
 import directory from './directory'
 const { anchors, destinations } = directory

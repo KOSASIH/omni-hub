@@ -1,15 +1,15 @@
 import sdk from 'stellar-sdk'
 import URI from 'urijs'
 
-import { LedgerCallBuilder } from 'stellar-sdk/lib/ledger_call_builder'
-import { OperationCallBuilder } from 'stellar-sdk/lib/operation_call_builder'
-import { TransactionCallBuilder } from 'stellar-sdk/lib/transaction_call_builder'
-import { PaymentCallBuilder } from 'stellar-sdk/lib/payment_call_builder'
-import { OfferCallBuilder } from 'stellar-sdk/lib/offer_call_builder'
-import { EffectCallBuilder } from 'stellar-sdk/lib/effect_call_builder'
-import { AccountCallBuilder } from 'stellar-sdk/lib/account_call_builder'
-import { AssetsCallBuilder } from 'stellar-sdk/lib/assets_call_builder'
-import { TradesCallBuilder } from 'stellar-sdk/lib/trades_call_builder'
+import { LedgerCallBuilder } from 'stellar-sdk/lib/horizon/ledger_call_builder'
+import { OperationCallBuilder } from 'stellar-sdk/lib/horizon/operation_call_builder'
+import { TransactionCallBuilder } from 'stellar-sdk/lib/horizon/transaction_call_builder'
+import { PaymentCallBuilder } from 'stellar-sdk/lib/horizon/payment_call_builder'
+import { OfferCallBuilder } from 'stellar-sdk/lib/horizon/offer_call_builder'
+import { EffectCallBuilder } from 'stellar-sdk/lib/horizon/effect_call_builder'
+import { AccountCallBuilder } from 'stellar-sdk/lib/horizon/account_call_builder'
+import { AssetsCallBuilder } from 'stellar-sdk/lib/horizon/assets_call_builder'
+import { TradesCallBuilder } from 'stellar-sdk/lib/horizon/trades_call_builder'
 
 /* ----------------------------------------------------------
  *
@@ -83,7 +83,7 @@ const pagingCalls = {
 
 Object.keys(pagingCalls).forEach(
   (callName) =>
-    (sdk.Server.prototype[callName] = function (...params) {
+    (sdk.Horizon.Server.prototype[callName] = function (...params) {
       const WrappedClass = wrapStellarCallBuilderWithWebPagePaging(
         pagingCalls[callName]
       )

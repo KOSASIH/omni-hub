@@ -213,7 +213,13 @@ class App extends Component {
         locale={this.state.language}
         messages={getMessages(this.state.language)}
       >
-        <Router basename='/blockexplorer'>
+        <Router
+          basename={
+            window.location.pathname.startsWith('/blockexplorer')
+              ? '/blockexplorer'
+              : '/'
+          }
+        >
           <div className='App'>
             <Header
               networkAddress={this.state.networkAddress}
