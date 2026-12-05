@@ -115,7 +115,7 @@ module.exports = {
             ]
           },
           {
-            exclude: [/^$/, /\.(js|mjs|jsx|ts|tsx)$/, /\.html$/, /\.json$/],
+            exclude: [/^$/, /\.(js|mjs|cjs|jsx|ts|tsx)$/, /\.html$/, /\.json$/],
             type: 'asset/resource'
           }
         ]
