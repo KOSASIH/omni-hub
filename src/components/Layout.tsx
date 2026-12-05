@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import {
+  BadgeCheck,
   Bot,
   Code2,
   Compass,
@@ -10,6 +11,8 @@ import {
   LayoutDashboard,
   MapPin,
   Menu,
+  MessagesSquare,
+  QrCode,
   Scale,
   Search,
   Settings,
@@ -40,9 +43,10 @@ const PRIMARY_NAV: Array<{
   { id: 'ai', icon: Bot },
   { id: 'node', icon: Cpu },
   { id: 'wallet', icon: Wallet },
+  { id: 'payqr', icon: QrCode },
 ]
 
-const MOBILE_BOTTOM_NAV = PRIMARY_NAV.filter((item) => item.id !== 'staking')
+const MOBILE_BOTTOM_NAV = PRIMARY_NAV.filter((item) => item.id !== 'staking' && item.id !== 'payqr')
 
 const SECONDARY_NAV: Array<{
   id: ModuleId
@@ -54,7 +58,15 @@ const SECONDARY_NAV: Array<{
   { id: 'pioneermap', icon: MapPin },
   { id: 'social', icon: Flame },
   { id: 'quests', icon: Trophy },
+  { id: 'globalchat', icon: MessagesSquare },
   { id: 'devhub', icon: Code2 },
+]
+
+const PROFILE_NAV: Array<{
+  id: ModuleId
+  icon: React.ComponentType<{ className?: string }>
+}> = [
+  { id: 'kyc', icon: BadgeCheck },
   { id: 'settings', icon: Settings },
 ]
 
@@ -147,6 +159,33 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
           <div className="pt-4 mt-4 border-t border-slate-200 dark:border-white/10 space-y-1">
             {SECONDARY_NAV.map(({ id, icon: Icon }) => {
+              const active = activeModule === id
+              return (
+                <button
+                  key={id}
+                  onClick={() => setActiveModule(id)}
+                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    active
+                      ? 'bg-gradient-to-r from-[#a855f7]/20 to-[#22d3ee]/15 text-slate-900 dark:text-white border border-[#a855f7]/35'
+                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5 hover:text-slate-900 dark:hover:text-white border border-transparent'
+                  }`}
+                >
+                  <Icon
+                    className={`h-4 w-4 shrink-0 ${
+                      active ? 'text-[#22d3ee]' : 'text-slate-400 dark:text-slate-500'
+                    }`}
+                  />
+                  <span>{t.nav[id]}</span>
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="pt-4 mt-4 border-t border-slate-200 dark:border-white/10 space-y-1">
+            <p className="px-3.5 pb-1 text-[11px] font-semibold text-slate-400 dark:text-slate-500">
+              Profile
+            </p>
+            {PROFILE_NAV.map(({ id, icon: Icon }) => {
               const active = activeModule === id
               return (
                 <button
@@ -375,7 +414,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 </button>
               </div>
               <div className="space-y-1">
-                {[...PRIMARY_NAV, ...SECONDARY_NAV].map(({ id, icon: Icon }) => {
+                {[...PRIMARY_NAV, ...SECONDARY_NAV, ...PROFILE_NAV].map(({ id, icon: Icon }) => {
                   const active = activeModule === id
                   return (
                     <button

@@ -17,11 +17,16 @@ import type {
   DisputeCase,
   EscrowOrder,
   EscrowStage,
+  GlobalChatCategory,
+  GlobalChatRoomId,
+  GlobalChatState,
+  KycState,
   LoanOffer,
   MarketProduct,
   MerchantState,
   NetworkId,
   NodeValidator,
+  PayQrState,
   RewardsState,
   SocialPost,
   StakingDurationMonths,
@@ -494,6 +499,179 @@ const rewardsState: RewardsState = {
     { rank: 3, handle: '@kosasih', city: 'Bandung', questsCompleted: 9, totalRewardsPi: 12.5 },
     { rank: 4, handle: '@siti', city: 'Aceh', questsCompleted: 8, totalRewardsPi: 11.0 },
     { rank: 5, handle: '@alex', city: 'Singapore', questsCompleted: 7, totalRewardsPi: 9.5 },
+  ],
+}
+
+const kycState: KycState = {
+  handle: '@kosasih',
+  status: 'VERIFIED',
+  trustScore: 98,
+  dailyLimitPi: 5000,
+  steps: [
+    {
+      step: 1,
+      title: 'ID Card Uploaded',
+      status: 'DONE',
+      detail: 'Indonesian e-KTP identity document cryptographically attested.',
+    },
+    {
+      step: 2,
+      title: 'Face Verification',
+      status: 'DONE',
+      detail: '3D liveness selfie match confirmed with zero duplicate identity flags.',
+    },
+    {
+      step: 3,
+      title: 'Pi Wallet Linked',
+      status: 'DONE',
+      detail: 'Public address GCKOSASIH...991A bound to Mainnet verified badge.',
+    },
+  ],
+  sellers: [
+    {
+      handle: '@budi',
+      displayName: 'BudiPay Escrow Hub',
+      status: 'VERIFIED',
+      trustScore: 95,
+      city: 'Jakarta, Indonesia',
+      dailyLimitPi: 5000,
+    },
+    {
+      handle: '@dewa',
+      displayName: 'Dewa Gaming Studio',
+      status: 'VERIFIED',
+      trustScore: 94,
+      city: 'Surabaya, Indonesia',
+      dailyLimitPi: 5000,
+    },
+    {
+      handle: '@sari',
+      displayName: 'Sari Nusantara Craft',
+      status: 'PENDING',
+      trustScore: 72,
+      city: 'Semarang, Indonesia',
+      dailyLimitPi: 500,
+    },
+  ],
+}
+
+const globalChatState: GlobalChatState = {
+  rooms: [
+    { id: 'global-trading', name: '#Global-Trading', onlineCount: 12482 },
+    { id: 'indonesia', name: '#Indonesia', onlineCount: 3241 },
+    { id: 'philippines', name: '#Philippines', onlineCount: 2108 },
+    { id: 'nigeria', name: '#Nigeria', onlineCount: 1876 },
+  ],
+  messages: [
+    {
+      id: 'gc-1',
+      roomId: 'global-trading',
+      sender: '@budi',
+      badge: 'Verified',
+      category: 'Trading',
+      text: 'Shipping 14 units of Aether Studio ANC Headphones via OMNI Escrow today. DM for bulk merchant quotes!',
+      timestamp: new Date(Date.now() - 25 * 60_000).toISOString(),
+    },
+    {
+      id: 'gc-2',
+      roomId: 'global-trading',
+      sender: '@alex',
+      badge: 'Validator',
+      category: 'Scam Alert',
+      text: 'Reminder: Never type your 24-word passphrase into any external airdrop website. Verify Trust Scores in OMNI Explorer first.',
+      timestamp: new Date(Date.now() - 14 * 60_000).toISOString(),
+    },
+    {
+      id: 'gc-3',
+      roomId: 'global-trading',
+      sender: '@dewa',
+      badge: 'Merchant',
+      category: 'Help',
+      text: 'New buyers asking how Escrow works: funds stay locked safely in vault until you confirm parcel delivery.',
+      timestamp: new Date(Date.now() - 6 * 60_000).toISOString(),
+    },
+    {
+      id: 'gc-4',
+      roomId: 'indonesia',
+      sender: '@kosasih',
+      badge: 'Validator',
+      category: 'Trading',
+      text: 'Bandung & Jakarta Pioneer hub online. Chronos Titanium Watch restocked in OMNI Market!',
+      timestamp: new Date(Date.now() - 19 * 60_000).toISOString(),
+    },
+    {
+      id: 'gc-5',
+      roomId: 'indonesia',
+      sender: '@siti',
+      badge: 'Verified',
+      category: 'Help',
+      text: 'Yang mau bayar kopi Gayo lewat OMNI Pay QR sekarang sudah otomatis dilindungi Escrow.',
+      timestamp: new Date(Date.now() - 8 * 60_000).toISOString(),
+    },
+    {
+      id: 'gc-6',
+      roomId: 'philippines',
+      sender: '@marco_mnl',
+      badge: 'Merchant',
+      category: 'Trading',
+      text: 'Manila hub dispatch ready! Custom mechanical keycaps and mesh routers available in Pioneer Map.',
+      timestamp: new Date(Date.now() - 15 * 60_000).toISOString(),
+    },
+    {
+      id: 'gc-7',
+      roomId: 'philippines',
+      sender: '@elena_ph',
+      badge: 'Pioneer',
+      category: 'Scam Alert',
+      text: 'Watch out for fake Telegram mods asking for KYC fee transfers—official KYC in OMNI HUB is completely free.',
+      timestamp: new Date(Date.now() - 5 * 60_000).toISOString(),
+    },
+    {
+      id: 'gc-8',
+      roomId: 'nigeria',
+      sender: '@ade_lagos',
+      badge: 'Merchant',
+      category: 'Trading',
+      text: 'Lagos Commerce Guild just listed 30,000mAh Solar Powerbanks for node operators at 34.00 Pi.',
+      timestamp: new Date(Date.now() - 11 * 60_000).toISOString(),
+    },
+    {
+      id: 'gc-9',
+      roomId: 'nigeria',
+      sender: '@chidi_pi',
+      badge: 'Moderator',
+      category: 'Help',
+      text: 'If your order has a delivery mismatch, click Open Dispute in Escrow Detail to freeze funds right away.',
+      timestamp: new Date(Date.now() - 3 * 60_000).toISOString(),
+    },
+  ],
+}
+
+const payQrState: PayQrState = {
+  receiveHandle: '@kosasih',
+  requestedAmount: 25.0,
+  qrPayload: 'omni://pay/@kosasih?amount=25.00&escrow=true&ref=QR-8841',
+  payments: [
+    {
+      id: 'QR-9102',
+      direction: 'paid',
+      counterparty: 'Warung Bu Tini',
+      amount: 12.5,
+      memo: 'QR Merchant Checkout (Escrow Protected)',
+      escrowStatus: 'Escrow Protected',
+      escrowCode: 'ESC-QR-9102',
+      timestamp: new Date(Date.now() - 42 * 60_000).toISOString(),
+    },
+    {
+      id: 'QR-9088',
+      direction: 'received',
+      counterparty: '@dewa',
+      amount: 42.5,
+      memo: 'QR Payment Received (Escrow Protected)',
+      escrowStatus: 'Escrow Released',
+      escrowCode: 'ESC-QR-9088',
+      timestamp: new Date(Date.now() - 4 * 3_600_000).toISOString(),
+    },
   ],
 }
 
@@ -1487,6 +1665,154 @@ async function startServer() {
     }
 
     return res.json({ creditedPi: rewardPi, rewardsState, bankState })
+  })
+
+  // KYC Verification Routes
+  app.get('/api/kyc/state', (_req, res) => {
+    res.json(kycState)
+  })
+
+  app.post('/api/kyc/verify', (req, res) => {
+    const targetHandle =
+      typeof req.body?.handle === 'string' ? req.body.handle.trim() : currentSession.username
+    const seller = kycState.sellers.find(
+      (s) => s.handle.toLowerCase() === targetHandle.toLowerCase()
+    )
+
+    if (seller) {
+      seller.status = 'VERIFIED'
+      seller.trustScore = Math.max(seller.trustScore, 94)
+      seller.dailyLimitPi = 5000
+    } else if (targetHandle.toLowerCase() === kycState.handle.toLowerCase()) {
+      kycState.status = 'VERIFIED'
+      kycState.trustScore = 98
+      kycState.dailyLimitPi = 5000
+      kycState.steps.forEach((step) => {
+        step.status = 'DONE'
+      })
+    } else {
+      kycState.sellers.unshift({
+        handle: targetHandle.startsWith('@') ? targetHandle : `@${targetHandle}`,
+        displayName: `${targetHandle} Pioneer Store`,
+        status: 'VERIFIED',
+        trustScore: 94,
+        city: 'Indonesia',
+        dailyLimitPi: 5000,
+      })
+    }
+
+    return res.json(kycState)
+  })
+
+  // Global Chat Room Routes
+  app.get('/api/chat/state', (_req, res) => {
+    res.json(globalChatState)
+  })
+
+  app.post('/api/chat/send', (req, res) => {
+    const { roomId, category, text } = req.body || {}
+    const cleanText = typeof text === 'string' ? text.trim() : ''
+    if (!cleanText) {
+      return res.status(400).json({ error: 'Chat message cannot be empty.' })
+    }
+    const validRoomIds: GlobalChatRoomId[] = [
+      'global-trading',
+      'indonesia',
+      'philippines',
+      'nigeria',
+    ]
+    const targetRoom: GlobalChatRoomId = validRoomIds.includes(roomId) ? roomId : 'global-trading'
+    const validCategories: GlobalChatCategory[] = ['Trading', 'Help', 'Scam Alert']
+    const targetCategory: GlobalChatCategory = validCategories.includes(category)
+      ? category
+      : 'Trading'
+
+    const message = {
+      id: `gc-${Date.now()}`,
+      roomId: targetRoom,
+      sender: currentSession.username,
+      badge: 'Verified' as const,
+      category: targetCategory,
+      text: cleanText,
+      timestamp: new Date().toISOString(),
+    }
+    globalChatState.messages.push(message)
+    return res.json({ message, state: globalChatState })
+  })
+
+  // OMNI Pay QR (Escrow-Protected) Routes
+  app.get('/api/payqr/state', (_req, res) => {
+    res.json({ payQrState, bankState })
+  })
+
+  app.post('/api/payqr/generate', (req, res) => {
+    const parsedAmt = Number(req.body?.amount)
+    if (!Number.isFinite(parsedAmt) || parsedAmt <= 0) {
+      return res.status(400).json({ error: 'Enter a valid positive Pi amount.' })
+    }
+    payQrState.requestedAmount = Number(parsedAmt.toFixed(2))
+    payQrState.qrPayload = `omni://pay/${payQrState.receiveHandle}?amount=${payQrState.requestedAmount.toFixed(
+      2
+    )}&escrow=true&ref=QR-${Math.floor(1000 + Math.random() * 8999)}`
+    return res.json({ payQrState })
+  })
+
+  app.post('/api/payqr/scan-pay', (req, res) => {
+    const { merchantName, amount } = req.body || {}
+    const parsedAmt = Number(amount)
+    const targetMerchant =
+      typeof merchantName === 'string' && merchantName.trim()
+        ? merchantName.trim()
+        : 'Warung Bu Tini'
+
+    if (!Number.isFinite(parsedAmt) || parsedAmt <= 0) {
+      return res.status(400).json({ error: 'Valid QR payment amount required.' })
+    }
+    if (parsedAmt > bankState.availableBalance) {
+      return res.status(400).json({ error: 'Insufficient Mainnet balance for QR payment.' })
+    }
+
+    const now = Date.now()
+    const escrowCode = `ESC-QR-${Math.floor(1000 + Math.random() * 8999)}`
+    bankState.availableBalance = Number((bankState.availableBalance - parsedAmt).toFixed(4))
+    bankState.lockedBalance = Number((bankState.lockedBalance + parsedAmt).toFixed(4))
+    bankState.transactions.unshift({
+      id: `bk-qr-${now}`,
+      type: 'sent',
+      counterparty: targetMerchant,
+      counterpartyAddress: escrowCode,
+      amount: parsedAmt,
+      memo: `OMNI Pay QR Escrow -> ${targetMerchant}`,
+      timestamp: new Date(now).toISOString(),
+      status: 'Completed',
+    })
+
+    const payment = {
+      id: `QR-${Math.floor(9110 + Math.random() * 880)}`,
+      direction: 'paid' as const,
+      counterparty: targetMerchant,
+      amount: Number(parsedAmt.toFixed(2)),
+      memo: 'QR Merchant Scan (Escrow Protected)',
+      escrowStatus: 'Escrow Protected' as const,
+      escrowCode,
+      timestamp: new Date(now).toISOString(),
+    }
+    payQrState.payments.unshift(payment)
+    return res.json({ payment, payQrState, bankState })
+  })
+
+  app.post('/api/payqr/:id/release', (req, res) => {
+    const payment = payQrState.payments.find((p) => p.id === req.params.id)
+    if (!payment) return res.status(404).json({ error: 'QR payment not found.' })
+    if (payment.escrowStatus === 'Escrow Released') {
+      return res.json({ payment, payQrState, bankState })
+    }
+    payment.escrowStatus = 'Escrow Released'
+    bankState.lockedBalance = Math.max(
+      0,
+      Number((bankState.lockedBalance - payment.amount).toFixed(4))
+    )
+    return res.json({ payment, payQrState, bankState })
   })
 
   // Node Telemetry Routes

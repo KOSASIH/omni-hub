@@ -8,9 +8,12 @@ import { Dashboard } from './pages/Dashboard'
 import { DevHub } from './pages/DevHub'
 import { DisputeCenter } from './pages/DisputeCenter'
 import { Explorer } from './pages/Explorer'
+import { GlobalChat } from './pages/GlobalChat'
+import { KycVerification } from './pages/KycVerification'
 import { Market } from './pages/Market'
 import { MerchantDashboard } from './pages/MerchantDashboard'
 import { NodeDashboard } from './pages/NodeDashboard'
+import { OmniPayQr } from './pages/OmniPayQr'
 import { P2PLending } from './pages/P2PLending'
 import { PioneerMap } from './pages/PioneerMap'
 import { RewardsQuest } from './pages/RewardsQuest'
@@ -45,12 +48,18 @@ const ActiveModuleView: React.FC = () => {
       return <SocialFeed />
     case 'quests':
       return <RewardsQuest />
+    case 'globalchat':
+      return <GlobalChat />
     case 'ai':
       return <AiAssistant />
     case 'node':
       return <NodeDashboard />
     case 'wallet':
       return <Wallet />
+    case 'payqr':
+      return <OmniPayQr />
+    case 'kyc':
+      return <KycVerification />
     case 'devhub':
       return <DevHub />
     case 'settings':

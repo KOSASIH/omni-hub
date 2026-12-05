@@ -12,9 +12,12 @@ export type ModuleId =
   | 'pioneermap'
   | 'social'
   | 'quests'
+  | 'globalchat'
   | 'ai'
   | 'node'
   | 'wallet'
+  | 'payqr'
+  | 'kyc'
   | 'devhub'
   | 'settings'
 
@@ -390,4 +393,71 @@ export interface RewardsState {
   totalClaimedPi: number
   quests: QuestItem[]
   leaderboard: RewardLeaderboardEntry[]
+}
+
+export interface KycStep {
+  step: number
+  title: string
+  status: 'DONE' | 'PENDING'
+  detail: string
+}
+
+export interface KycSellerRecord {
+  handle: string
+  displayName: string
+  status: 'VERIFIED' | 'PENDING'
+  trustScore: number
+  city: string
+  dailyLimitPi: number
+}
+
+export interface KycState {
+  handle: string
+  status: 'VERIFIED' | 'PENDING'
+  trustScore: number
+  dailyLimitPi: number
+  steps: KycStep[]
+  sellers: KycSellerRecord[]
+}
+
+export type GlobalChatRoomId = 'global-trading' | 'indonesia' | 'philippines' | 'nigeria'
+export type GlobalChatCategory = 'Trading' | 'Help' | 'Scam Alert'
+
+export interface GlobalChatRoom {
+  id: GlobalChatRoomId
+  name: string
+  onlineCount: number
+}
+
+export interface GlobalChatMessage {
+  id: string
+  roomId: GlobalChatRoomId
+  sender: string
+  badge: 'Verified' | 'Validator' | 'Merchant' | 'Moderator' | 'Pioneer'
+  category: GlobalChatCategory
+  text: string
+  timestamp: string
+}
+
+export interface GlobalChatState {
+  rooms: GlobalChatRoom[]
+  messages: GlobalChatMessage[]
+}
+
+export interface PayQrPayment {
+  id: string
+  direction: 'paid' | 'received'
+  counterparty: string
+  amount: number
+  memo: string
+  escrowStatus: 'Escrow Protected' | 'Escrow Released'
+  escrowCode: string
+  timestamp: string
+}
+
+export interface PayQrState {
+  receiveHandle: string
+  requestedAmount: number
+  qrPayload: string
+  payments: PayQrPayment[]
 }

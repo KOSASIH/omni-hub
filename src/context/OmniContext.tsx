@@ -7,11 +7,14 @@ import type {
   DisputeCase,
   EscrowOrder,
   ExplorerOverviewData,
+  GlobalChatState,
+  KycState,
   LoanOffer,
   MarketProduct,
   MerchantState,
   ModuleId,
   NetworkId,
+  PayQrState,
   RewardsState,
   SocialPost,
   StakingState,
@@ -64,6 +67,15 @@ interface OmniContextValue {
   rewardsState: RewardsState | null
   setRewardsState: React.Dispatch<React.SetStateAction<RewardsState | null>>
   refreshRewardsState: () => Promise<void>
+  kycState: KycState | null
+  setKycState: React.Dispatch<React.SetStateAction<KycState | null>>
+  refreshKycState: () => Promise<void>
+  globalChatState: GlobalChatState | null
+  setGlobalChatState: React.Dispatch<React.SetStateAction<GlobalChatState | null>>
+  refreshGlobalChat: () => Promise<void>
+  payQrState: PayQrState | null
+  setPayQrState: React.Dispatch<React.SetStateAction<PayQrState | null>>
+  refreshPayQrState: () => Promise<void>
   session: UserSession
   setSession: React.Dispatch<React.SetStateAction<UserSession>>
   settings: AppSettings
@@ -105,6 +117,9 @@ export const OmniProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [socialPosts, setSocialPosts] = useState<SocialPost[]>([])
   const [socialFollowing, setSocialFollowing] = useState<string[]>([])
   const [rewardsState, setRewardsState] = useState<RewardsState | null>(null)
+  const [kycState, setKycState] = useState<KycState | null>(null)
+  const [globalChatState, setGlobalChatState] = useState<GlobalChatState | null>(null)
+  const [payQrState, setPayQrState] = useState<PayQrState | null>(null)
   const [wsConnected, setWsConnected] = useState(false)
   const [aiDrawerOpen, setAiDrawerOpen] = useState(false)
   const [toasts, setToasts] = useState<ToastItem[]>([])
@@ -244,6 +259,27 @@ export const OmniProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [])
 
+  const refreshKycState = useCallback(async () => {
+    const res = await safeFetchJson<KycState>('/api/kyc/state')
+    if (res.ok && res.data) {
+      setKycState(res.data)
+    }
+  }, [])
+
+  const refreshGlobalChat = useCallback(async () => {
+    const res = await safeFetchJson<GlobalChatState>('/api/chat/state')
+    if (res.ok && res.data) {
+      setGlobalChatState(res.data)
+    }
+  }, [])
+
+  const refreshPayQrState = useCallback(async () => {
+    const res = await safeFetchJson<{ payQrState?: PayQrState }>('/api/payqr/state')
+    if (res.ok && res.data?.payQrState) {
+      setPayQrState(res.data.payQrState)
+    }
+  }, [])
+
   useEffect(() => {
     setOverviewLoading(true)
     refreshOverview()
@@ -260,6 +296,9 @@ export const OmniProvider: React.FC<{ children: React.ReactNode }> = ({ children
     refreshStakingState()
     refreshSocialFeed()
     refreshRewardsState()
+    refreshKycState()
+    refreshGlobalChat()
+    refreshPayQrState()
     safeFetchJson<UserSession>('/api/auth/session').then((res) => {
       if (res.ok && res.data) setSession(res.data)
     })
@@ -272,6 +311,9 @@ export const OmniProvider: React.FC<{ children: React.ReactNode }> = ({ children
     refreshStakingState,
     refreshSocialFeed,
     refreshRewardsState,
+    refreshKycState,
+    refreshGlobalChat,
+    refreshPayQrState,
   ])
 
   // WebSocket live feed subscription
@@ -385,6 +427,15 @@ export const OmniProvider: React.FC<{ children: React.ReactNode }> = ({ children
         rewardsState,
         setRewardsState,
         refreshRewardsState,
+        kycState,
+        setKycState,
+        refreshKycState,
+        globalChatState,
+        setGlobalChatState,
+        refreshGlobalChat,
+        payQrState,
+        setPayQrState,
+        refreshPayQrState,
         session,
         setSession,
         settings,
