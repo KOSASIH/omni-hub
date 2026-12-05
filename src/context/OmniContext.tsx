@@ -12,6 +12,9 @@ import type {
   MerchantState,
   ModuleId,
   NetworkId,
+  RewardsState,
+  SocialPost,
+  StakingState,
   UserSession,
 } from '../types/omni'
 
@@ -50,6 +53,17 @@ interface OmniContextValue {
   loans: LoanOffer[]
   setLoans: React.Dispatch<React.SetStateAction<LoanOffer[]>>
   refreshLoans: () => Promise<void>
+  stakingState: StakingState | null
+  setStakingState: React.Dispatch<React.SetStateAction<StakingState | null>>
+  refreshStakingState: () => Promise<void>
+  socialPosts: SocialPost[]
+  setSocialPosts: React.Dispatch<React.SetStateAction<SocialPost[]>>
+  socialFollowing: string[]
+  setSocialFollowing: React.Dispatch<React.SetStateAction<string[]>>
+  refreshSocialFeed: () => Promise<void>
+  rewardsState: RewardsState | null
+  setRewardsState: React.Dispatch<React.SetStateAction<RewardsState | null>>
+  refreshRewardsState: () => Promise<void>
   session: UserSession
   setSession: React.Dispatch<React.SetStateAction<UserSession>>
   settings: AppSettings
@@ -87,6 +101,10 @@ export const OmniProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [disputes, setDisputes] = useState<DisputeCase[]>([])
   const [merchantState, setMerchantState] = useState<MerchantState | null>(null)
   const [loans, setLoans] = useState<LoanOffer[]>([])
+  const [stakingState, setStakingState] = useState<StakingState | null>(null)
+  const [socialPosts, setSocialPosts] = useState<SocialPost[]>([])
+  const [socialFollowing, setSocialFollowing] = useState<string[]>([])
+  const [rewardsState, setRewardsState] = useState<RewardsState | null>(null)
   const [wsConnected, setWsConnected] = useState(false)
   const [aiDrawerOpen, setAiDrawerOpen] = useState(false)
   const [toasts, setToasts] = useState<ToastItem[]>([])
@@ -200,6 +218,32 @@ export const OmniProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [])
 
+  const refreshStakingState = useCallback(async () => {
+    const res = await safeFetchJson<{ stakingState?: StakingState; bankState?: BankState }>(
+      '/api/staking/state'
+    )
+    if (res.ok && res.data?.stakingState) {
+      setStakingState(res.data.stakingState)
+    }
+  }, [])
+
+  const refreshSocialFeed = useCallback(async () => {
+    const res = await safeFetchJson<{ posts?: SocialPost[]; following?: string[] }>(
+      '/api/social/feed'
+    )
+    if (res.ok && res.data) {
+      setSocialPosts(res.data.posts || [])
+      setSocialFollowing(res.data.following || [])
+    }
+  }, [])
+
+  const refreshRewardsState = useCallback(async () => {
+    const res = await safeFetchJson<RewardsState>('/api/rewards/state')
+    if (res.ok && res.data) {
+      setRewardsState(res.data)
+    }
+  }, [])
+
   useEffect(() => {
     setOverviewLoading(true)
     refreshOverview()
@@ -213,10 +257,22 @@ export const OmniProvider: React.FC<{ children: React.ReactNode }> = ({ children
     refreshDisputes()
     refreshMerchantState()
     refreshLoans()
+    refreshStakingState()
+    refreshSocialFeed()
+    refreshRewardsState()
     safeFetchJson<UserSession>('/api/auth/session').then((res) => {
       if (res.ok && res.data) setSession(res.data)
     })
-  }, [refreshBankState, refreshMarketState, refreshDisputes, refreshMerchantState, refreshLoans])
+  }, [
+    refreshBankState,
+    refreshMarketState,
+    refreshDisputes,
+    refreshMerchantState,
+    refreshLoans,
+    refreshStakingState,
+    refreshSocialFeed,
+    refreshRewardsState,
+  ])
 
   // WebSocket live feed subscription
   useEffect(() => {
@@ -318,6 +374,17 @@ export const OmniProvider: React.FC<{ children: React.ReactNode }> = ({ children
         loans,
         setLoans,
         refreshLoans,
+        stakingState,
+        setStakingState,
+        refreshStakingState,
+        socialPosts,
+        setSocialPosts,
+        socialFollowing,
+        setSocialFollowing,
+        refreshSocialFeed,
+        rewardsState,
+        setRewardsState,
+        refreshRewardsState,
         session,
         setSession,
         settings,

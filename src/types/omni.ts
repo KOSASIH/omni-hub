@@ -4,11 +4,14 @@ export type ModuleId =
   | 'dashboard'
   | 'explorer'
   | 'bank'
+  | 'staking'
   | 'market'
   | 'disputes'
   | 'merchant'
   | 'lending'
   | 'pioneermap'
+  | 'social'
+  | 'quests'
   | 'ai'
   | 'node'
   | 'wallet'
@@ -312,4 +315,79 @@ export interface AppSettings {
     escrowAlerts: boolean
     nodeDowntime: boolean
   }
+}
+
+export type StakingDurationMonths = 1 | 6 | 12
+
+export interface StakingPosition {
+  id: string
+  amount: number
+  durationMonths: StakingDurationMonths
+  apy: number
+  startedAt: string
+  unlockAt: string
+  progressPct: number
+  rewardsEarned: number
+  locked: boolean
+}
+
+export interface StakingState {
+  staker: string
+  totalStaked: number
+  primaryApy: number
+  lockupMonths: number
+  totalRewardsEarned: number
+  positions: StakingPosition[]
+}
+
+export interface SocialComment {
+  id: string
+  author: string
+  text: string
+  timestamp: string
+}
+
+export interface SocialPost {
+  id: string
+  author: string
+  handle: string
+  authorRole: string
+  location: string
+  caption: string
+  hashtags: string[]
+  imageKey?: 'watch' | 'audio' | 'keyboard' | 'coffee' | 'nodekit' | 'jacket'
+  imageUrl?: string
+  productTag?: string
+  pricePi?: number
+  likes: number
+  likedByMe: boolean
+  comments: SocialComment[]
+  createdAt: string
+}
+
+export interface QuestItem {
+  id: string
+  title: string
+  description: string
+  progress: number
+  target: number
+  rewardPi: number
+  status: 'Done' | 'In Progress' | 'Claimed'
+}
+
+export interface RewardLeaderboardEntry {
+  rank: number
+  handle: string
+  city: string
+  questsCompleted: number
+  totalRewardsPi: number
+}
+
+export interface RewardsState {
+  streakDays: number
+  streakRewardPi: number
+  streakClaimedToday: boolean
+  totalClaimedPi: number
+  quests: QuestItem[]
+  leaderboard: RewardLeaderboardEntry[]
 }

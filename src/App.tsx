@@ -13,7 +13,10 @@ import { MerchantDashboard } from './pages/MerchantDashboard'
 import { NodeDashboard } from './pages/NodeDashboard'
 import { P2PLending } from './pages/P2PLending'
 import { PioneerMap } from './pages/PioneerMap'
+import { RewardsQuest } from './pages/RewardsQuest'
 import { Settings } from './pages/Settings'
+import { SocialFeed } from './pages/SocialFeed'
+import { StakingVault } from './pages/StakingVault'
 import { Wallet } from './pages/Wallet'
 
 const ActiveModuleView: React.FC = () => {
@@ -26,6 +29,8 @@ const ActiveModuleView: React.FC = () => {
       return <Explorer />
     case 'bank':
       return <Bank />
+    case 'staking':
+      return <StakingVault />
     case 'market':
       return <Market />
     case 'disputes':
@@ -36,6 +41,10 @@ const ActiveModuleView: React.FC = () => {
       return <P2PLending />
     case 'pioneermap':
       return <PioneerMap />
+    case 'social':
+      return <SocialFeed />
+    case 'quests':
+      return <RewardsQuest />
     case 'ai':
       return <AiAssistant />
     case 'node':

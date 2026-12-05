@@ -22,6 +22,10 @@ import type {
   MerchantState,
   NetworkId,
   NodeValidator,
+  RewardsState,
+  SocialPost,
+  StakingDurationMonths,
+  StakingState,
   UserSession,
 } from './src/types/omni'
 
@@ -314,6 +318,184 @@ const loanOffers: LoanOffer[] = [
     createdAt: new Date(Date.now() - 16 * 86_400_000).toISOString(),
   },
 ]
+
+const stakingState: StakingState = {
+  staker: '@kosasih',
+  totalStaked: 650.0,
+  primaryApy: 14.2,
+  lockupMonths: 12,
+  totalRewardsEarned: 27.01,
+  positions: [
+    {
+      id: 'STK-401',
+      amount: 400.0,
+      durationMonths: 12,
+      apy: 14.2,
+      startedAt: new Date(Date.now() - 140 * 86_400_000).toISOString(),
+      unlockAt: new Date(Date.now() + 225 * 86_400_000).toISOString(),
+      progressPct: 38,
+      rewardsEarned: 21.58,
+      locked: true,
+    },
+    {
+      id: 'STK-402',
+      amount: 150.0,
+      durationMonths: 6,
+      apy: 9.8,
+      startedAt: new Date(Date.now() - 122 * 86_400_000).toISOString(),
+      unlockAt: new Date(Date.now() + 58 * 86_400_000).toISOString(),
+      progressPct: 68,
+      rewardsEarned: 5.01,
+      locked: true,
+    },
+    {
+      id: 'STK-403',
+      amount: 100.0,
+      durationMonths: 1,
+      apy: 5.0,
+      startedAt: new Date(Date.now() - 32 * 86_400_000).toISOString(),
+      unlockAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+      progressPct: 100,
+      rewardsEarned: 0.42,
+      locked: false,
+    },
+  ],
+}
+
+const socialFollowing = new Set<string>(['@budi', '@dewa'])
+
+const socialPosts: SocialPost[] = [
+  {
+    id: 'PST-101',
+    author: 'Kosasih Node & Tech Studio',
+    handle: '@kosasih',
+    authorRole: 'Validator & Verified Merchant',
+    location: 'Bandung, Indonesia',
+    caption:
+      'Fresh batch of Chronos Titanium Sapphire Watches inspected and ready for instant 4-step Escrow shipping across ASEAN. Validator #184 running at 99.64% uptime!',
+    hashtags: ['#PiCommerce', '#EscrowSafe', '#KosasihNode'],
+    imageKey: 'watch',
+    productTag: 'Chronos Titanium Sapphire Watch',
+    pricePi: 74.0,
+    likes: 48,
+    likedByMe: false,
+    comments: [
+      {
+        id: 'cmt-1',
+        author: '@budi',
+        text: 'Order ESC-5285 funded! Excited for the titanium strap kit.',
+        timestamp: new Date(Date.now() - 45 * 60_000).toISOString(),
+      },
+      {
+        id: 'cmt-2',
+        author: '@siti',
+        text: 'Cleanest watch build on OMNI Market right now.',
+        timestamp: new Date(Date.now() - 18 * 60_000).toISOString(),
+      },
+    ],
+    createdAt: new Date(Date.now() - 2 * 3_600_000).toISOString(),
+  },
+  {
+    id: 'PST-102',
+    author: 'BudiPay Flagship Audio',
+    handle: '@budi',
+    authorRole: 'Escrow Merchant Hub',
+    location: 'Jakarta Selatan, Indonesia',
+    caption:
+      'Restocked 14 units of Aether Studio ANC Wireless Headphones! Every shipment goes through OMNI Escrow Vault so buyers never worry about delivery safety.',
+    hashtags: ['#PiCommerce', '#EscrowSafe'],
+    imageKey: 'audio',
+    productTag: 'Aether Studio ANC Wireless Headphones',
+    pricePi: 38.5,
+    likes: 34,
+    likedByMe: true,
+    comments: [
+      {
+        id: 'cmt-3',
+        author: '@alex',
+        text: 'Audio DAC over USB-C sounds crisp during late night node maintenance.',
+        timestamp: new Date(Date.now() - 90 * 60_000).toISOString(),
+      },
+    ],
+    createdAt: new Date(Date.now() - 5 * 3_600_000).toISOString(),
+  },
+  {
+    id: 'PST-103',
+    author: 'Dewa Gaming Peripherals',
+    handle: '@dewa',
+    authorRole: 'Custom Hardware Studio',
+    location: 'Surabaya, Indonesia',
+    caption:
+      'Hand-lubing switches for today’s Akura 65 CNC Mechanical Keyboard orders under 50 Pi. Drop a comment with your preferred keycap colorway!',
+    hashtags: ['#PiCommerce', '#EscrowSafe'],
+    imageKey: 'keyboard',
+    productTag: 'Akura 65 CNC Mechanical Keyboard',
+    pricePi: 42.5,
+    likes: 61,
+    likedByMe: false,
+    comments: [
+      {
+        id: 'cmt-4',
+        author: '@kosasih',
+        text: 'Tracking JNE-OMNI-8829104 already moving smoothly!',
+        timestamp: new Date(Date.now() - 3 * 3_600_000).toISOString(),
+      },
+    ],
+    createdAt: new Date(Date.now() - 9 * 3_600_000).toISOString(),
+  },
+]
+
+const rewardsState: RewardsState = {
+  streakDays: 7,
+  streakRewardPi: 0.5,
+  streakClaimedToday: false,
+  totalClaimedPi: 12.5,
+  quests: [
+    {
+      id: 'QST-1',
+      title: 'Complete First Escrow',
+      description: 'Fund or settle your first protected order inside OMNI Market.',
+      progress: 1,
+      target: 1,
+      rewardPi: 2.0,
+      status: 'Done',
+    },
+    {
+      id: 'QST-2',
+      title: 'Invite 3 Friends',
+      description: 'Share your Pioneer referral pass with fellow ecosystem builders.',
+      progress: 1,
+      target: 3,
+      rewardPi: 3.5,
+      status: 'In Progress',
+    },
+    {
+      id: 'QST-3',
+      title: 'Become Top Seller',
+      description: 'Maintain a 4.9+ merchant rating across fulfilled escrow orders.',
+      progress: 1,
+      target: 1,
+      rewardPi: 5.0,
+      status: 'Done',
+    },
+    {
+      id: 'QST-4',
+      title: 'Stake 100 Pi',
+      description: 'Lock at least 100 Pi inside OMNI Staking Vault to support ecosystem yield.',
+      progress: 0,
+      target: 100,
+      rewardPi: 4.0,
+      status: 'In Progress',
+    },
+  ],
+  leaderboard: [
+    { rank: 1, handle: '@dewa', city: 'Surabaya', questsCompleted: 14, totalRewardsPi: 28.5 },
+    { rank: 2, handle: '@budi', city: 'Jakarta', questsCompleted: 12, totalRewardsPi: 24.0 },
+    { rank: 3, handle: '@kosasih', city: 'Bandung', questsCompleted: 9, totalRewardsPi: 12.5 },
+    { rank: 4, handle: '@siti', city: 'Aceh', questsCompleted: 8, totalRewardsPi: 11.0 },
+    { rank: 5, handle: '@alex', city: 'Singapore', questsCompleted: 7, totalRewardsPi: 9.5 },
+  ],
+}
 
 const nodeValidators: NodeValidator[] = [
   { rank: 1, name: 'Garuda Supernode ID-01', country: 'Indonesia', region: 'Indonesia', city: 'Jakarta', uptime: 99.98, validatedToday: 18420, score: 99.4, status: 'Online', latencyMs: 14, version: '20.4.1', coordinates: { x: 77, y: 58 } },
@@ -1070,6 +1252,241 @@ async function startServer() {
     loan.escrowFrozen = false
 
     return res.json({ loan, loans: loanOffers, bankState, interest, totalPayout })
+  })
+
+  // Staking Vault Routes
+  app.get('/api/staking/state', (_req, res) => {
+    res.json({ stakingState, bankState })
+  })
+
+  app.post('/api/staking/stake', (req, res) => {
+    const { amount, durationMonths } = req.body || {}
+    const parsedAmt = Number(amount)
+    const duration = Number(durationMonths) as StakingDurationMonths
+    const apyMap: Record<StakingDurationMonths, number> = { 1: 5.0, 6: 9.8, 12: 14.2 }
+    if (!Number.isFinite(parsedAmt) || parsedAmt <= 0 || !apyMap[duration]) {
+      return res
+        .status(400)
+        .json({ error: 'Valid stake amount and vault tier (1, 6, or 12 months) required.' })
+    }
+    if (parsedAmt > bankState.availableBalance) {
+      return res.status(400).json({ error: 'Insufficient Mainnet balance to stake.' })
+    }
+
+    const apy = apyMap[duration]
+    const estimatedReward = Number(((parsedAmt * (apy / 100) * duration) / 12).toFixed(2))
+    const now = Date.now()
+    const newPosition = {
+      id: `STK-${Math.floor(410 + Math.random() * 580)}`,
+      amount: parsedAmt,
+      durationMonths: duration,
+      apy,
+      startedAt: new Date(now).toISOString(),
+      unlockAt: new Date(now + duration * 30 * 86_400_000).toISOString(),
+      progressPct: 4,
+      rewardsEarned: 0.0,
+      locked: true,
+    }
+
+    bankState.availableBalance = Number((bankState.availableBalance - parsedAmt).toFixed(4))
+    bankState.lockedBalance = Number((bankState.lockedBalance + parsedAmt).toFixed(4))
+    bankState.transactions.unshift({
+      id: `bk-stk-${now}`,
+      type: 'sent',
+      counterparty: `OMNI Staking Vault (${duration}M · ${apy}% APY)`,
+      counterpartyAddress: newPosition.id,
+      amount: parsedAmt,
+      memo: `Staked ${parsedAmt} Pi (Est. +${estimatedReward} Pi reward)`,
+      timestamp: new Date(now).toISOString(),
+      status: 'Completed',
+    })
+
+    stakingState.positions.unshift(newPosition)
+    stakingState.totalStaked = Number(
+      stakingState.positions.reduce((s, p) => s + p.amount, 0).toFixed(2)
+    )
+    stakingState.totalRewardsEarned = Number(
+      stakingState.positions.reduce((s, p) => s + p.rewardsEarned, 0).toFixed(2)
+    )
+
+    // Advance Stake 100 Pi Quest
+    const stakeQuest = rewardsState.quests.find((q) => q.id === 'QST-4')
+    if (stakeQuest && stakeQuest.status === 'In Progress') {
+      stakeQuest.progress = Math.min(stakeQuest.target, Math.round(stakeQuest.progress + parsedAmt))
+      if (stakeQuest.progress >= stakeQuest.target) {
+        stakeQuest.status = 'Done'
+      }
+    }
+
+    return res.json({ position: newPosition, stakingState, bankState, rewardsState })
+  })
+
+  app.post('/api/staking/:id/unstake', (req, res) => {
+    const idx = stakingState.positions.findIndex((p) => p.id === req.params.id)
+    if (idx === -1) return res.status(404).json({ error: 'Staking vault position not found.' })
+    const pos = stakingState.positions[idx]
+    if (pos.locked) {
+      return res.status(409).json({ error: 'Position is still within its lockup period.' })
+    }
+
+    const totalReturn = Number((pos.amount + pos.rewardsEarned).toFixed(2))
+    bankState.lockedBalance = Math.max(
+      0,
+      Number((bankState.lockedBalance - pos.amount).toFixed(4))
+    )
+    bankState.availableBalance = Number((bankState.availableBalance + totalReturn).toFixed(4))
+    bankState.transactions.unshift({
+      id: `bk-unstk-${Date.now()}`,
+      type: 'received',
+      counterparty: `OMNI Staking Vault (${pos.id})`,
+      counterpartyAddress: pos.id,
+      amount: totalReturn,
+      memo: `Unstaked ${pos.amount} Pi + ${pos.rewardsEarned} Pi rewards`,
+      timestamp: new Date().toISOString(),
+      status: 'Completed',
+    })
+
+    stakingState.positions.splice(idx, 1)
+    stakingState.totalStaked = Number(
+      stakingState.positions.reduce((s, p) => s + p.amount, 0).toFixed(2)
+    )
+    stakingState.totalRewardsEarned = Number(
+      stakingState.positions.reduce((s, p) => s + p.rewardsEarned, 0).toFixed(2)
+    )
+
+    return res.json({ unstaked: totalReturn, stakingState, bankState })
+  })
+
+  // OMNI Social Feed Routes
+  app.get('/api/social/feed', (_req, res) => {
+    res.json({ posts: socialPosts, following: Array.from(socialFollowing) })
+  })
+
+  app.post('/api/social/posts', (req, res) => {
+    const { caption, hashtags, imageKey, productTag, pricePi } = req.body || {}
+    if (!caption || !String(caption).trim()) {
+      return res.status(400).json({ error: 'Post caption is required.' })
+    }
+    const parsedHashtags = Array.isArray(hashtags)
+      ? hashtags.map((h) => (String(h).startsWith('#') ? String(h) : `#${h}`))
+      : ['#PiCommerce', '#EscrowSafe']
+
+    const newPost: SocialPost = {
+      id: `PST-${Math.floor(110 + Math.random() * 880)}`,
+      author: 'Kosasih Studio',
+      handle: currentSession.username,
+      authorRole: 'Verified Pioneer Merchant',
+      location: 'Bandung, Indonesia',
+      caption: String(caption).trim(),
+      hashtags: parsedHashtags,
+      imageKey: imageKey || 'watch',
+      productTag: productTag ? String(productTag).trim() : undefined,
+      pricePi: Number.isFinite(Number(pricePi)) && Number(pricePi) > 0 ? Number(pricePi) : undefined,
+      likes: 1,
+      likedByMe: true,
+      comments: [],
+      createdAt: new Date().toISOString(),
+    }
+    socialPosts.unshift(newPost)
+    return res.json({ post: newPost, posts: socialPosts, following: Array.from(socialFollowing) })
+  })
+
+  app.post('/api/social/posts/:id/like', (req, res) => {
+    const post = socialPosts.find((p) => p.id === req.params.id)
+    if (!post) return res.status(404).json({ error: 'Post not found.' })
+    post.likedByMe = !post.likedByMe
+    post.likes = Math.max(0, post.likes + (post.likedByMe ? 1 : -1))
+    return res.json({ post, posts: socialPosts })
+  })
+
+  app.post('/api/social/posts/:id/comment', (req, res) => {
+    const post = socialPosts.find((p) => p.id === req.params.id)
+    if (!post) return res.status(404).json({ error: 'Post not found.' })
+    const text = typeof req.body?.text === 'string' ? req.body.text.trim() : ''
+    if (!text) return res.status(400).json({ error: 'Comment text is required.' })
+    post.comments.push({
+      id: `cmt-${Date.now()}`,
+      author: currentSession.username,
+      text,
+      timestamp: new Date().toISOString(),
+    })
+    return res.json({ post, posts: socialPosts })
+  })
+
+  app.post('/api/social/follow', (req, res) => {
+    const handle = typeof req.body?.handle === 'string' ? req.body.handle.trim() : ''
+    if (!handle) return res.status(400).json({ error: 'Target handle is required.' })
+    if (socialFollowing.has(handle)) {
+      socialFollowing.delete(handle)
+    } else {
+      socialFollowing.add(handle)
+    }
+    return res.json({ following: Array.from(socialFollowing) })
+  })
+
+  // Rewards & Quest Routes
+  app.get('/api/rewards/state', (_req, res) => {
+    res.json(rewardsState)
+  })
+
+  app.post('/api/rewards/invite', (_req, res) => {
+    const inviteQuest = rewardsState.quests.find((q) => q.id === 'QST-2')
+    if (inviteQuest && inviteQuest.status === 'In Progress') {
+      inviteQuest.progress = Math.min(inviteQuest.target, inviteQuest.progress + 1)
+      if (inviteQuest.progress >= inviteQuest.target) {
+        inviteQuest.status = 'Done'
+      }
+    }
+    return res.json(rewardsState)
+  })
+
+  app.post('/api/rewards/claim', (req, res) => {
+    const { type, questId } = req.body || {}
+    let rewardPi = 0
+    let memo = ''
+
+    if (type === 'streak') {
+      if (rewardsState.streakClaimedToday) {
+        return res.status(400).json({ error: 'Daily streak reward already claimed today.' })
+      }
+      rewardsState.streakClaimedToday = true
+      rewardPi = rewardsState.streakRewardPi
+      memo = `Daily Login Streak (${rewardsState.streakDays} Days) Reward`
+    } else {
+      const quest = rewardsState.quests.find((q) => q.id === questId)
+      if (!quest) return res.status(404).json({ error: 'Quest not found.' })
+      if (quest.status !== 'Done') {
+        return res.status(400).json({ error: 'Quest must be completed before claiming.' })
+      }
+      quest.status = 'Claimed'
+      rewardPi = quest.rewardPi
+      memo = `Quest Reward: ${quest.title}`
+    }
+
+    bankState.availableBalance = Number((bankState.availableBalance + rewardPi).toFixed(4))
+    bankState.transactions.unshift({
+      id: `bk-qst-${Date.now()}`,
+      type: 'received',
+      counterparty: 'OMNI Rewards Hub',
+      counterpartyAddress: 'OMNI_REWARDS_TREASURY',
+      amount: rewardPi,
+      memo,
+      timestamp: new Date().toISOString(),
+      status: 'Completed',
+    })
+
+    rewardsState.totalClaimedPi = Number((rewardsState.totalClaimedPi + rewardPi).toFixed(2))
+    const me = rewardsState.leaderboard.find((e) => e.handle === currentSession.username)
+    if (me) {
+      me.totalRewardsPi = Number((me.totalRewardsPi + rewardPi).toFixed(2))
+      if (type !== 'streak') me.questsCompleted += 1
+      rewardsState.leaderboard.sort((a, b) => b.totalRewardsPi - a.totalRewardsPi)
+      rewardsState.leaderboard.forEach((entry, idx) => {
+        entry.rank = idx + 1
+      })
+    }
+
+    return res.json({ creditedPi: rewardPi, rewardsState, bankState })
   })
 
   // Node Telemetry Routes

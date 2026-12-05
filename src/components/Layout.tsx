@@ -4,6 +4,7 @@ import {
   Code2,
   Compass,
   Cpu,
+  Flame,
   HandCoins,
   Landmark,
   LayoutDashboard,
@@ -15,7 +16,9 @@ import {
   ShieldCheck,
   ShoppingBag,
   Store,
+  Trophy,
   UserCheck,
+  Vault,
   Wallet,
   X,
 } from 'lucide-react'
@@ -32,11 +35,14 @@ const PRIMARY_NAV: Array<{
   { id: 'dashboard', icon: LayoutDashboard },
   { id: 'explorer', icon: Compass },
   { id: 'bank', icon: Landmark },
+  { id: 'staking', icon: Vault },
   { id: 'market', icon: ShoppingBag },
   { id: 'ai', icon: Bot },
   { id: 'node', icon: Cpu },
   { id: 'wallet', icon: Wallet },
 ]
+
+const MOBILE_BOTTOM_NAV = PRIMARY_NAV.filter((item) => item.id !== 'staking')
 
 const SECONDARY_NAV: Array<{
   id: ModuleId
@@ -46,6 +52,8 @@ const SECONDARY_NAV: Array<{
   { id: 'disputes', icon: Scale },
   { id: 'lending', icon: HandCoins },
   { id: 'pioneermap', icon: MapPin },
+  { id: 'social', icon: Flame },
+  { id: 'quests', icon: Trophy },
   { id: 'devhub', icon: Code2 },
   { id: 'settings', icon: Settings },
 ]
@@ -288,7 +296,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         className="lg:hidden fixed bottom-0 inset-x-0 z-30 h-16 bg-white/95 dark:bg-[#0f0f19]/95 backdrop-blur-md border-t border-slate-200 dark:border-white/10 grid grid-cols-7 px-1"
         aria-label="Mobile navigation"
       >
-        {PRIMARY_NAV.map(({ id, icon: Icon }) => {
+        {MOBILE_BOTTOM_NAV.map(({ id, icon: Icon }) => {
           const active = activeModule === id
           return (
             <button
