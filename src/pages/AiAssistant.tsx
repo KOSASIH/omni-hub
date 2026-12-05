@@ -1,7 +1,7 @@
-import React, { useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import {
-  AlertTriangle,
   Bot,
+  Clock,
   FileSearch,
   Info,
   Send,
@@ -10,6 +10,14 @@ import {
   TrendingUp,
 } from 'lucide-react'
 import { useOmni } from '../context/OmniContext'
+import {
+  askOmniAi,
+  checkAiLiveStatus,
+  checkWalletSafetyWithOmniAi,
+  explainTxWithOmniAi,
+  getPriceInsightWithOmniAi,
+  type AiWalletAuditResponse,
+} from '../lib/omniAiClient'
 import type { NormalizedTransaction } from '../types/omni'
 
 type AiMode = 'chat' | 'explain-tx' | 'check-wallet' | 'price-insight'
@@ -18,16 +26,7 @@ interface ChatMessage {
   id: string
   role: 'user' | 'model'
   text: string
-  isError?: boolean
   timestamp: string
-}
-
-interface WalletAuditResult {
-  address: string
-  trustScore: number
-  riskLevel: string
-  summary: string
-  signals: string[]
 }
 
 const SUGGESTION_CHIPS = [
@@ -41,18 +40,21 @@ const SAMPLE_WALLETS = [
   { label: '@kosasih', address: 'GCKOSASIH7XOMNIHUB88MAINNETVALIDATOR991A' },
   { label: '@budi', address: 'GBUDIPAY88MARKETPLACEESCROWNODE772B' },
   { label: '@siti', address: 'GSITINUR99COFFEEARTISANMERCHANT441C' },
+  { label: 'New Caution Wallet', address: 'GTESTNEWACCT8829104UNVERIFIED991C' },
+  { label: 'Flagged Risk Pattern', address: 'GRISKSCAM999PHISHINGAIRDROPFAKE001Z' },
 ]
 
 export const AiAssistant: React.FC = () => {
   const { network, overview, session } = useOmni()
   const [mode, setMode] = useState<AiMode>('chat')
+  const [offlineMode, setOfflineMode] = useState<boolean>(false)
 
   // Chat state
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 'welcome-msg',
       role: 'model',
-      text: `Hello ${session.username}. I am OMNI AI, powered by Gemini. Ask me to explain Horizon transactions, audit a wallet for safety signals, explain lockup APY mechanics, or discuss market conditions.`,
+      text: `Hello ${session.username}. I am OMNI AI. Ask me to explain Horizon transactions, audit a wallet for safety signals, explain lockup APY mechanics, or explore market utility insights.`,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     },
   ])
@@ -66,13 +68,11 @@ export const AiAssistant: React.FC = () => {
     explanation: string
     transaction?: NormalizedTransaction
   } | null>(null)
-  const [txError, setTxError] = useState<string | null>(null)
   const [txLoading, setTxLoading] = useState(false)
 
   // Check Wallet state
   const [walletAddr, setWalletAddr] = useState(SAMPLE_WALLETS[0].address)
-  const [walletAudit, setWalletAudit] = useState<WalletAuditResult | null>(null)
-  const [walletError, setWalletError] = useState<string | null>(null)
+  const [walletAudit, setWalletAudit] = useState<AiWalletAuditResponse | null>(null)
   const [walletLoading, setWalletLoading] = useState(false)
 
   // Price insight state
@@ -80,14 +80,18 @@ export const AiAssistant: React.FC = () => {
     'Analyze ecosystem utility, merchant escrow demand, and lockup supply dynamics.'
   )
   const [priceResult, setPriceResult] = useState<string | null>(null)
-  const [priceError, setPriceError] = useState<string | null>(null)
   const [priceLoading, setPriceLoading] = useState(false)
+
+  useEffect(() => {
+    checkAiLiveStatus().then((live) => {
+      if (!live) setOfflineMode(true)
+    })
+  }, [])
 
   const sendChatMessage = async (rawText: string) => {
     const trimmed = rawText.trim()
     if (!trimmed || chatLoading) return
 
-    // Route shortcut chips when helpful
     if (trimmed === 'Explain last transaction' && overview?.transactions?.[0]) {
       setMode('explain-tx')
       const latestHash = overview.transactions[0].hash
@@ -97,10 +101,12 @@ export const AiAssistant: React.FC = () => {
     }
     if (trimmed === 'Is this wallet safe?') {
       setMode('check-wallet')
+      await handleCheckWallet()
       return
     }
     if (trimmed === 'Market price insight') {
       setMode('price-insight')
+      await runPriceInsight()
       return
     }
 
@@ -110,42 +116,26 @@ export const AiAssistant: React.FC = () => {
       text: trimmed,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     }
-    const nextHistory = messages
-      .filter((m) => !m.isError)
-      .slice(-8)
-      .map((m) => ({ role: m.role, text: m.text }))
+    const nextHistory = messages.slice(-8).map((m) => ({ role: m.role, text: m.text }))
 
     setMessages((prev) => [...prev, userMsg])
     setInput('')
     setChatLoading(true)
 
     try {
-      const res = await fetch('/api/ai/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: trimmed, history: nextHistory }),
+      const result = await askOmniAi({
+        message: trimmed,
+        history: nextHistory,
+        network,
+        overview,
       })
-      const data = await res.json()
-      if (!res.ok) {
-        throw new Error(data.error || 'Gemini AI request failed.')
-      }
+      if (result.mode === 'offline') setOfflineMode(true)
       setMessages((prev) => [
         ...prev,
         {
           id: `m-${Date.now()}`,
           role: 'model',
-          text: data.reply,
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        },
-      ])
-    } catch (err: any) {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `err-${Date.now()}`,
-          role: 'model',
-          text: err?.message || 'Unable to reach Gemini AI service.',
-          isError: true,
+          text: result.reply,
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         },
       ])
@@ -156,73 +146,57 @@ export const AiAssistant: React.FC = () => {
   }
 
   const handleExplainTx = async (overrideHash?: string) => {
-    const hashToQuery = (overrideHash ?? txHash).trim()
-    if (!hashToQuery) return
+    const hashToQuery = (overrideHash ?? txHash).trim() || overview?.transactions?.[0]?.hash || 'OMNI88DEMO99TXHASH0001'
+    if (!txHash.trim()) setTxHash(hashToQuery)
     setTxLoading(true)
-    setTxError(null)
-    setTxExplanation(null)
     try {
-      const res = await fetch('/api/ai/explain-tx', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ hash: hashToQuery, network }),
+      const result = await explainTxWithOmniAi({
+        hash: hashToQuery,
+        network,
+        overview,
       })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Failed to explain transaction.')
-      setTxExplanation(data)
-    } catch (err: any) {
-      setTxError(err?.message || 'Unable to analyze transaction.')
+      if (result.mode === 'offline') setOfflineMode(true)
+      setTxExplanation({
+        explanation: result.explanation,
+        transaction: result.transaction,
+      })
     } finally {
       setTxLoading(false)
     }
   }
 
-  const handleCheckWallet = async (e?: React.FormEvent) => {
+  const handleCheckWallet = async (e?: React.FormEvent, overrideAddr?: string) => {
     e?.preventDefault()
-    const addr = walletAddr.trim()
+    const addr = (overrideAddr ?? walletAddr).trim()
     if (!addr) return
     setWalletLoading(true)
-    setWalletError(null)
-    setWalletAudit(null)
     try {
-      const res = await fetch('/api/ai/check-wallet', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ address: addr, network }),
+      const result = await checkWalletSafetyWithOmniAi({
+        address: addr,
+        network,
       })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Failed to audit wallet.')
-      setWalletAudit(data)
-    } catch (err: any) {
-      setWalletError(err?.message || 'Wallet safety check failed.')
+      if (result.mode === 'offline') setOfflineMode(true)
+      setWalletAudit(result)
     } finally {
       setWalletLoading(false)
     }
   }
 
-  const handlePriceInsight = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const runPriceInsight = async () => {
     if (!pricePrompt.trim()) return
     setPriceLoading(true)
-    setPriceError(null)
-    setPriceResult(null)
     try {
-      const res = await fetch('/api/ai/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: `Provide a balanced, objective ecosystem price & utility insight for: ${pricePrompt}. Explicitly conclude with "Not financial advice."`,
-          history: [],
-        }),
-      })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Failed to generate price insight.')
-      setPriceResult(data.reply)
-    } catch (err: any) {
-      setPriceError(err?.message || 'Price insight request failed.')
+      const result = await getPriceInsightWithOmniAi({ prompt: pricePrompt })
+      if (result.mode === 'offline') setOfflineMode(true)
+      setPriceResult(result.insight)
     } finally {
       setPriceLoading(false)
     }
+  }
+
+  const handlePriceInsight = async (e: React.FormEvent) => {
+    e.preventDefault()
+    await runPriceInsight()
   }
 
   const tabs: Array<{ id: AiMode; label: string; icon: React.ComponentType<{ className?: string }> }> = [
@@ -232,12 +206,24 @@ export const AiAssistant: React.FC = () => {
     { id: 'price-insight', label: 'Price Insight', icon: TrendingUp },
   ]
 
+  const getRiskBadgeClass = (riskLevel: AiWalletAuditResponse['riskLevel']) => {
+    if (riskLevel === 'Trusted') {
+      return 'bg-emerald-500/15 text-emerald-500 border-emerald-500/35'
+    }
+    if (riskLevel === 'Caution') {
+      return 'bg-amber-500/15 text-amber-500 border-amber-500/35'
+    }
+    return 'bg-red-500/15 text-red-500 border-red-500/35'
+  }
+
   return (
     <div className="space-y-6">
       {/* Header + Mode Switcher */}
       <section className="rounded-2xl bg-white dark:bg-[#16161f] border border-slate-200 dark:border-white/10 p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
-          <p className="text-xs font-medium text-[#22d3ee]">Server-Side Gemini AI Intelligence</p>
+          <p className="text-xs font-medium text-[#22d3ee]">
+            {offlineMode ? 'Offline Smart Mode Active' : 'Server-Side Gemini AI Intelligence'}
+          </p>
           <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
             OMNI AI Assistant
           </h1>
@@ -267,6 +253,14 @@ export const AiAssistant: React.FC = () => {
           })}
         </div>
       </section>
+
+      {/* Friendly Yellow Offline Smart Mode Banner */}
+      {offlineMode && (
+        <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/35 flex items-center gap-3 text-xs font-medium text-amber-800 dark:text-amber-200">
+          <Info className="h-4 w-4 text-amber-500 shrink-0" />
+          <span>AI is in Offline Smart Mode. Connect Gemini API Key to enable live AI.</span>
+        </div>
+      )}
 
       {/* Security Reminder */}
       <div className="p-3.5 rounded-xl bg-slate-100 dark:bg-[#16161f] border border-slate-200 dark:border-white/10 flex items-center gap-3 text-xs text-slate-600 dark:text-slate-400">
@@ -305,9 +299,7 @@ export const AiAssistant: React.FC = () => {
                   className={`max-w-2xl rounded-2xl px-4 py-3 text-sm leading-relaxed space-y-1 ${
                     msg.role === 'user'
                       ? 'omni-gradient-bg text-white'
-                      : msg.isError
-                        ? 'bg-red-500/10 border border-red-500/30 text-red-700 dark:text-red-200'
-                        : 'bg-slate-100 dark:bg-[#0f0f19] border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-200'
+                      : 'bg-slate-100 dark:bg-[#0f0f19] border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-200'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-4 text-[11px] opacity-75">
@@ -327,7 +319,7 @@ export const AiAssistant: React.FC = () => {
                   <span className="inline-block h-2 w-2 rounded-full bg-[#a855f7] animate-bounce" />
                   <span className="inline-block h-2 w-2 rounded-full bg-[#22d3ee] animate-bounce [animation-delay:120ms]" />
                   <span className="inline-block h-2 w-2 rounded-full bg-[#a855f7] animate-bounce [animation-delay:240ms]" />
-                  <span className="ml-1">Analyzing with Gemini...</span>
+                  <span className="ml-1">Analyzing with OMNI AI...</span>
                 </div>
               </div>
             )}
@@ -368,7 +360,7 @@ export const AiAssistant: React.FC = () => {
               Explain Transaction by Hash
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Fetches live Horizon transaction data ({network}) and asks Gemini AI to summarize operations and fees.
+              Translates Horizon or local transaction records ({network}) into plain, human-friendly language.
             </p>
           </div>
 
@@ -419,17 +411,12 @@ export const AiAssistant: React.FC = () => {
             </div>
           ) : null}
 
-          {txError && (
-            <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-sm text-red-600 dark:text-red-300 flex items-start gap-2.5">
-              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-              <span>{txError}</span>
-            </div>
-          )}
-
           {txExplanation && (
             <div className="p-5 rounded-xl bg-slate-50 dark:bg-[#0f0f19] border border-[#a855f7]/30 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#22d3ee]">Gemini AI Breakdown</span>
+                <span className="text-xs font-semibold text-[#22d3ee]">
+                  {offlineMode ? 'Offline Smart Parser Breakdown' : 'Gemini AI Breakdown'}
+                </span>
                 {txExplanation.transaction && (
                   <span className="text-xs font-mono text-slate-500 tabular-nums">
                     Ledger #{txExplanation.transaction.ledger.toLocaleString()}
@@ -452,11 +439,11 @@ export const AiAssistant: React.FC = () => {
               Wallet Safety & Scam Audit
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Combines Horizon balance/activity inspection with structured Gemini risk scoring (0–100).
+              Inspects account age, Trust Score (0–100), and behavioral safety signals.
             </p>
           </div>
 
-          <form onSubmit={handleCheckWallet} className="flex flex-col sm:flex-row gap-3">
+          <form onSubmit={(e) => handleCheckWallet(e)} className="flex flex-col sm:flex-row gap-3">
             <input
               type="text"
               required
@@ -479,7 +466,10 @@ export const AiAssistant: React.FC = () => {
               <button
                 key={w.address}
                 type="button"
-                onClick={() => setWalletAddr(w.address)}
+                onClick={() => {
+                  setWalletAddr(w.address)
+                  handleCheckWallet(undefined, w.address)
+                }}
                 className="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#0f0f19] border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-[#22d3ee]/50 cursor-pointer"
               >
                 {w.label}
@@ -487,21 +477,24 @@ export const AiAssistant: React.FC = () => {
             ))}
           </div>
 
-          {walletError && (
-            <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-sm text-red-600 dark:text-red-300 flex items-start gap-2.5">
-              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-              <span>{walletError}</span>
-            </div>
-          )}
-
           {walletAudit && (
             <div className="p-5 rounded-xl bg-slate-50 dark:bg-[#0f0f19] border border-slate-200 dark:border-white/10 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-4">
-                <div>
+                <div className="space-y-1.5">
                   <p className="text-xs text-slate-500 font-mono break-all">{walletAudit.address}</p>
-                  <p className="font-display text-xl font-bold text-slate-900 dark:text-white mt-1">
-                    {walletAudit.riskLevel}
-                  </p>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span
+                      className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold border ${getRiskBadgeClass(
+                        walletAudit.riskLevel
+                      )}`}
+                    >
+                      {walletAudit.riskLevel}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                      <Clock className="h-3.5 w-3.5 text-[#22d3ee]" />
+                      Account Age: {walletAudit.accountAgeDays} days
+                    </span>
+                  </div>
                 </div>
                 <div className="text-right">
                   <p className="text-xs text-slate-500">Trust Score</p>
@@ -542,7 +535,7 @@ export const AiAssistant: React.FC = () => {
           <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-3 text-xs text-amber-800 dark:text-amber-200">
             <Info className="h-4 w-4 shrink-0 mt-0.5 text-amber-500" />
             <span>
-              <strong>Not financial advice:</strong> Ecosystem commentary generated by Gemini AI is for informational and educational analysis only. Always perform independent research.
+              <strong>Not financial advice:</strong> Ecosystem commentary is for informational and educational analysis only. Always perform independent research.
             </span>
           </div>
 
@@ -565,19 +558,12 @@ export const AiAssistant: React.FC = () => {
             </button>
           </form>
 
-          {priceError && (
-            <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-sm text-red-600 dark:text-red-300 flex items-start gap-2.5">
-              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-              <span>{priceError}</span>
-            </div>
-          )}
-
           {priceResult && (
             <div className="p-5 rounded-xl bg-slate-50 dark:bg-[#0f0f19] border border-slate-200 dark:border-white/10 space-y-3">
               <p className="text-sm text-slate-800 dark:text-slate-200 whitespace-pre-wrap leading-relaxed">
                 {priceResult}
               </p>
-              <p className="text-xs font-semibold text-amber-500">Not financial advice.</p>
+              <p className="text-xs font-semibold text-amber-500">This is not financial advice.</p>
             </div>
           )}
         </section>

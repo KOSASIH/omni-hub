@@ -22,6 +22,8 @@ import {
   YAxis,
 } from 'recharts'
 import { useOmni } from '../context/OmniContext'
+import { checkWalletSafetyWithOmniAi, explainTxWithOmniAi } from '../lib/omniAiClient'
+import { safeFetchJson } from '../lib/safeFetch'
 import type {
   AccountDetailData,
   NormalizedLedger,
@@ -92,12 +94,15 @@ export const Explorer: React.FC = () => {
     setAiTxExplanation(null)
     setTab('transaction')
     try {
-      const res = await fetch(`/api/horizon/tx/${encodeURIComponent(hash)}?network=${network}`)
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Transaction not found')
-      setTxDetail(data)
-    } catch (err: any) {
-      notify(err.message || 'Unable to fetch transaction.', 'error')
+      const res = await safeFetchJson<{
+        transaction: NormalizedTransaction
+        operations: NormalizedOperation[]
+      }>(`/api/horizon/tx/${encodeURIComponent(hash)}?network=${network}`)
+      if (!res.ok || !res.data) {
+        notify(res.error || 'Transaction not found.', 'error')
+        return
+      }
+      setTxDetail(res.data)
     } finally {
       setLoadingDetail(false)
     }
@@ -108,12 +113,14 @@ export const Explorer: React.FC = () => {
     setAiSafetyResult(null)
     setTab('account')
     try {
-      const res = await fetch(`/api/horizon/account/${encodeURIComponent(address)}?network=${network}`)
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Account not found')
-      setAccountDetail(data)
-    } catch (err: any) {
-      notify(err.message || 'Unable to fetch account.', 'error')
+      const res = await safeFetchJson<AccountDetailData>(
+        `/api/horizon/account/${encodeURIComponent(address)}?network=${network}`
+      )
+      if (!res.ok || !res.data) {
+        notify(res.error || 'Account not found.', 'error')
+        return
+      }
+      setAccountDetail(res.data)
     } finally {
       setLoadingDetail(false)
     }
@@ -122,19 +129,16 @@ export const Explorer: React.FC = () => {
   const loadPaginatedTable = async (kind: TableKind, cursor: string) => {
     setLoadingTable(true)
     try {
-      const res = await fetch(
+      const res = await safeFetchJson<{ records: any[]; nextCursor: string }>(
         `/api/horizon/list/${kind}?network=${network}&limit=12&cursor=${encodeURIComponent(cursor)}`
       )
-      const data = await res.json()
-      if (res.ok) {
-        setTableRecords(data.records || [])
-        setNextCursor(data.nextCursor || '')
+      if (res.ok && res.data) {
+        setTableRecords(res.data.records || [])
+        setNextCursor(res.data.nextCursor || '')
       } else if (overview) {
         setTableRecords(overview[kind] || [])
         setNextCursor('')
       }
-    } catch {
-      if (overview) setTableRecords(overview[kind] || [])
     } finally {
       setLoadingTable(false)
     }
@@ -144,34 +148,30 @@ export const Explorer: React.FC = () => {
     e.preventDefault()
     const q = query.trim()
     if (!q) return
-    try {
-      const res = await fetch(`/api/horizon/search?q=${encodeURIComponent(q)}&network=${network}`)
-      const data = await res.json()
-      if (!res.ok) {
-        notify(data.error || 'Invalid address, hash, or username.', 'error')
-        return
-      }
-      if (data.kind === 'tx') openTxInExplorer(data.value)
-      else openAccountInExplorer(data.value)
-    } catch {
-      notify('Search error.', 'error')
+    const res = await safeFetchJson<{ kind: 'tx' | 'account'; value: string }>(
+      `/api/horizon/search?q=${encodeURIComponent(q)}&network=${network}`
+    )
+    if (!res.ok || !res.data) {
+      notify(res.error || 'Invalid address, hash, or username.', 'error')
+      return
     }
+    if (res.data.kind === 'tx') openTxInExplorer(res.data.value)
+    else openAccountInExplorer(res.data.value)
   }
 
   const handleExplainWithGemini = async () => {
     if (!txDetail) return
     setAiExplaining(true)
     try {
-      const res = await fetch('/api/ai/explain-tx', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ hash: txDetail.transaction.hash, network }),
+      const result = await explainTxWithOmniAi({
+        hash: txDetail.transaction.hash,
+        network,
+        overview,
       })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Gemini request failed')
-      setAiTxExplanation(data.explanation)
-    } catch (err: any) {
-      notify(err.message, 'error')
+      setAiTxExplanation(result.explanation)
+      if (result.mode === 'offline') {
+        notify('AI is in Offline Smart Mode. Connect Gemini API Key to enable live AI.', 'info')
+      }
     } finally {
       setAiExplaining(false)
     }
@@ -181,16 +181,14 @@ export const Explorer: React.FC = () => {
     if (!accountDetail) return
     setAiCheckingWallet(true)
     try {
-      const res = await fetch('/api/ai/check-wallet', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ address: accountDetail.id, network }),
+      const result = await checkWalletSafetyWithOmniAi({
+        address: accountDetail.id,
+        network,
       })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Gemini audit failed')
-      setAiSafetyResult(data)
-    } catch (err: any) {
-      notify(err.message, 'error')
+      setAiSafetyResult(result)
+      if (result.mode === 'offline') {
+        notify('AI is in Offline Smart Mode. Connect Gemini API Key to enable live AI.', 'info')
+      }
     } finally {
       setAiCheckingWallet(false)
     }

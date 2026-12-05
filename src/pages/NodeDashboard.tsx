@@ -10,6 +10,7 @@ import {
   RefreshCw,
   Server,
 } from 'lucide-react'
+import { safeFetchJson } from '../lib/safeFetch'
 import type { NodeValidator } from '../types/omni'
 
 interface MyNodeData {
@@ -43,17 +44,16 @@ export const NodeDashboard: React.FC = () => {
   const fetchNodes = async () => {
     setLoading(true)
     try {
-      const res = await fetch('/api/nodes')
-      if (res.ok) {
-        const data = await res.json()
-        setValidators(data.validators || [])
-        setMyNode(data.myNode || null)
-        if (!selectedNode && data.validators?.length) {
-          setSelectedNode(data.validators[0])
+      const res = await safeFetchJson<{ validators?: NodeValidator[]; myNode?: MyNodeData }>(
+        '/api/nodes'
+      )
+      if (res.ok && res.data) {
+        setValidators(res.data.validators || [])
+        setMyNode(res.data.myNode || null)
+        if (!selectedNode && res.data.validators?.length) {
+          setSelectedNode(res.data.validators[0])
         }
       }
-    } catch {
-      // keep existing state on transient failure
     } finally {
       setLoading(false)
     }

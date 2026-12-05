@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { MARKET_SEED_PRODUCTS } from '../data/marketSeed'
+import { safeFetchJson } from '../lib/safeFetch'
 import type {
   AppSettings,
   BankState,
@@ -134,38 +135,32 @@ export const OmniProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const refreshOverview = useCallback(async () => {
     try {
-      const res = await fetch(`/api/horizon/overview?network=${network}`)
-      if (!res.ok) throw new Error('Failed to fetch Horizon overview')
-      const data: ExplorerOverviewData = await res.json()
-      setOverview(data)
-    } catch (err) {
-      console.error(err)
+      const res = await safeFetchJson<ExplorerOverviewData>(
+        `/api/horizon/overview?network=${network}`
+      )
+      if (res.ok && res.data) {
+        setOverview(res.data)
+      }
     } finally {
       setOverviewLoading(false)
     }
   }, [network])
 
   const refreshBankState = useCallback(async () => {
-    try {
-      const res = await fetch('/api/bank/state')
-      if (res.ok) {
-        setBankState(await res.json())
-      }
-    } catch {
-      // ignore
+    const res = await safeFetchJson<BankState>('/api/bank/state')
+    if (res.ok && res.data) {
+      setBankState(res.data)
     }
   }, [])
 
   const refreshMarketState = useCallback(async () => {
-    try {
-      const res = await fetch('/api/market/state')
-      if (res.ok) {
-        const data = await res.json()
-        setCustomProducts(data.customListings || [])
-        setEscrowOrders(data.escrowOrders || [])
-      }
-    } catch {
-      // ignore
+    const res = await safeFetchJson<{
+      customListings?: MarketProduct[]
+      escrowOrders?: EscrowOrder[]
+    }>('/api/market/state')
+    if (res.ok && res.data) {
+      setCustomProducts(res.data.customListings || [])
+      setEscrowOrders(res.data.escrowOrders || [])
     }
   }, [])
 
@@ -179,40 +174,48 @@ export const OmniProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     refreshBankState()
     refreshMarketState()
-    fetch('/api/auth/session')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((s) => {
-        if (s) setSession(s)
-      })
-      .catch(() => {})
+    safeFetchJson<UserSession>('/api/auth/session').then((res) => {
+      if (res.ok && res.data) setSession(res.data)
+    })
   }, [refreshBankState, refreshMarketState])
 
   // WebSocket live feed subscription
   useEffect(() => {
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-    const ws = new WebSocket(`${protocol}//${window.location.host}/ws`)
-    ws.onopen = () => setWsConnected(true)
-    ws.onclose = () => setWsConnected(false)
-    ws.onerror = () => setWsConnected(false)
-    ws.onmessage = (event) => {
-      try {
-        const msg = JSON.parse(event.data)
-        if (msg.type === 'horizon_tick' && Array.isArray(msg.transactions) && network === 'testnet') {
-          setOverview((prev) =>
-            prev
-              ? {
-                  ...prev,
-                  transactions: msg.transactions.length ? msg.transactions : prev.transactions,
-                  latestLedger: msg.latestLedger || prev.latestLedger,
-                }
-              : prev
-          )
+    let ws: WebSocket | null = null
+    try {
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+      ws = new WebSocket(`${protocol}//${window.location.host}/ws`)
+      ws.onopen = () => setWsConnected(true)
+      ws.onclose = () => setWsConnected(false)
+      ws.onerror = () => setWsConnected(false)
+      ws.onmessage = (event) => {
+        try {
+          const msg = JSON.parse(event.data)
+          if (msg.type === 'horizon_tick' && Array.isArray(msg.transactions) && network === 'testnet') {
+            setOverview((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    transactions: msg.transactions.length ? msg.transactions : prev.transactions,
+                    latestLedger: msg.latestLedger || prev.latestLedger,
+                  }
+                : prev
+            )
+          }
+        } catch {
+          // ignore malformed packets
         }
+      }
+    } catch {
+      setWsConnected(false)
+    }
+    return () => {
+      try {
+        ws?.close()
       } catch {
-        // ignore malformed packets
+        // ignore
       }
     }
-    return () => ws.close()
   }, [network])
 
   const openTxInExplorer = useCallback((hash: string) => {

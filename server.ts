@@ -238,7 +238,11 @@ async function startServer() {
     })
   })
 
-  // Gemini AI Routes (Server-Side Only)
+  // Gemini AI Routes (Server-Side Only with Offline Smart Fallback)
+  app.get('/api/ai/status', (_req, res) => {
+    res.json({ liveAvailable: Boolean(process.env.GEMINI_API_KEY) })
+  })
+
   app.post('/api/ai/chat', async (req, res) => {
     const { message, history } = req.body || {}
     if (!message || typeof message !== 'string') {
@@ -246,11 +250,11 @@ async function startServer() {
     }
     try {
       const result = await runAiChat(message, Array.isArray(history) ? history : [])
-      return res.json(result)
-    } catch (err: any) {
-      const status = err?.statusCode || 500
-      return res.status(status).json({
-        error: err?.message || 'Failed to reach Gemini AI service.',
+      return res.json({ ...result, mode: 'live' })
+    } catch {
+      return res.json({
+        mode: 'offline',
+        reply: '',
       })
     }
   })
@@ -260,19 +264,32 @@ async function startServer() {
     if (!hash || typeof hash !== 'string') {
       return res.status(400).json({ error: 'Transaction hash is required.' })
     }
+    const net: NetworkId = network === 'mainnet' ? 'mainnet' : 'testnet'
+    let txDetail: Awaited<ReturnType<typeof getHorizonTransactionDetail>> | null = null
     try {
-      const txDetail = await getHorizonTransactionDetail(
-        hash.trim(),
-        network === 'mainnet' ? 'mainnet' : 'testnet'
-      )
-      const result = await explainTransactionWithAi(txDetail.transaction)
-      return res.json({ ...result, transaction: txDetail.transaction })
-    } catch (err: any) {
-      const status = err?.statusCode || 500
-      return res.status(status).json({
-        error: err?.message || 'Failed to explain transaction.',
-      })
+      txDetail = await getHorizonTransactionDetail(hash.trim(), net)
+    } catch {
+      txDetail = null
     }
+
+    if (txDetail) {
+      try {
+        const result = await explainTransactionWithAi(txDetail.transaction)
+        return res.json({ ...result, transaction: txDetail.transaction, mode: 'live' })
+      } catch {
+        const tx = txDetail.transaction
+        return res.json({
+          mode: 'offline',
+          transaction: tx,
+          explanation: `${tx.senderLabel} sent ${tx.amount} ${tx.assetCode} to ${tx.receiverLabel} for "${tx.memo || 'ecosystem payment'}".\n\n• Network & Status: ${net === 'mainnet' ? 'Mainnet' : 'Testnet'} · ${tx.successful ? 'Confirmed (Success)' : 'Failed'}\n• Ledger & Fee: Ledger #${tx.ledger.toLocaleString()} · ${tx.feeCharged} stroops`,
+        })
+      }
+    }
+
+    return res.json({
+      mode: 'offline',
+      explanation: '',
+    })
   })
 
   app.post('/api/ai/check-wallet', async (req, res) => {
@@ -280,27 +297,39 @@ async function startServer() {
     if (!address || typeof address !== 'string') {
       return res.status(400).json({ error: 'Wallet address is required.' })
     }
+    const net: NetworkId = network === 'mainnet' ? 'mainnet' : 'testnet'
     try {
-      const account = await getHorizonAccountDetail(
-        address.trim(),
-        network === 'mainnet' ? 'mainnet' : 'testnet'
-      )
-      const aiVerdict = await auditWalletWithAi({
-        id: account.id,
-        balances: account.balances,
-        createdAt: account.createdAt,
-        recentTransactions: account.recentTransactions.slice(0, 10),
-        heuristicSignals: account.risk.signals,
-      })
+      const account = await getHorizonAccountDetail(address.trim(), net)
+      try {
+        const aiVerdict = await auditWalletWithAi({
+          id: account.id,
+          balances: account.balances,
+          createdAt: account.createdAt,
+          recentTransactions: account.recentTransactions.slice(0, 10),
+          heuristicSignals: account.risk.signals,
+        })
+        return res.json({
+          address: account.id,
+          ...aiVerdict,
+          accountAgeDays: account.risk.accountAgeDays,
+          account,
+          mode: 'live',
+        })
+      } catch {
+        return res.json({
+          address: account.id,
+          trustScore: account.risk.trustScore,
+          riskLevel: account.risk.riskLevel,
+          accountAgeDays: account.risk.accountAgeDays,
+          summary: account.risk.summary,
+          signals: account.risk.signals,
+          account,
+          mode: 'offline',
+        })
+      }
+    } catch {
       return res.json({
-        address: account.id,
-        ...aiVerdict,
-        account,
-      })
-    } catch (err: any) {
-      const status = err?.statusCode || 500
-      return res.status(status).json({
-        error: err?.message || 'Failed to analyze wallet safety.',
+        mode: 'offline',
       })
     }
   })
@@ -583,6 +612,20 @@ async function startServer() {
       // ignore transient poll errors
     }
   }, 10_000)
+
+  // Ensure /api/* never leaks Vite HTML pages on 404 or Express errors
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint not found' })
+  })
+
+  app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (req.path.startsWith('/api')) {
+      return res.status(err?.statusCode || 500).json({
+        error: err?.message || 'Internal API error',
+      })
+    }
+    return next(err)
+  })
 
   // Vite dev middleware or production static serving
   if (process.env.NODE_ENV !== 'production') {

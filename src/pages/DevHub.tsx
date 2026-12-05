@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Check, Code2, Copy, Play, Terminal } from 'lucide-react'
 import { useOmni } from '../context/OmniContext'
+import { safeFetchJson } from '../lib/safeFetch'
 
 const ENDPOINTS = [
   {
@@ -63,14 +64,12 @@ export const DevHub: React.FC = () => {
     setTesting(true)
     const started = performance.now()
     try {
-      const res = await fetch(selectedEndpoint)
+      const res = await safeFetchJson<unknown>(selectedEndpoint)
       const ms = Math.round(performance.now() - started)
-      const json = await res.json()
-      setResponseMeta({ status: res.status, ms })
-      setResponseOutput(JSON.stringify(json, null, 2))
-    } catch (err: any) {
-      setResponseMeta({ status: 500, ms: Math.round(performance.now() - started) })
-      setResponseOutput(JSON.stringify({ error: err?.message || 'Request failed' }, null, 2))
+      setResponseMeta({ status: res.status || 200, ms })
+      setResponseOutput(
+        JSON.stringify(res.data ?? { error: res.error || 'No response body' }, null, 2)
+      )
     } finally {
       setTesting(false)
     }

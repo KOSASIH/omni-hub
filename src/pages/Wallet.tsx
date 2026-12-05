@@ -3,7 +3,8 @@ import { QRCodeSVG } from 'qrcode.react'
 import { Copy, Eye, EyeOff, Send, ShieldAlert } from 'lucide-react'
 import { useOmni } from '../context/OmniContext'
 import { TRANSLATIONS } from '../data/i18n'
-import type { NetworkId } from '../types/omni'
+import { safeFetchJson } from '../lib/safeFetch'
+import type { BankState, NetworkId } from '../types/omni'
 
 export const Wallet: React.FC = () => {
   const { bankState, setBankState, session, settings, notify } = useOmni()
@@ -36,7 +37,7 @@ export const Wallet: React.FC = () => {
     }
     setSubmitting(true)
     try {
-      const res = await fetch('/api/bank/send', {
+      const res = await safeFetchJson<{ bankState: BankState }>('/api/bank/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -46,15 +47,15 @@ export const Wallet: React.FC = () => {
           network: sendNet,
         }),
       })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Transfer failed')
-      setBankState(data.bankState)
+      if (!res.ok || !res.data) {
+        notify(res.error || 'Transfer failed', 'error')
+        return
+      }
+      setBankState(res.data.bankState)
       setToAddr('')
       setAmount('')
       setMemo('')
       notify(`Broadcast ${numAmt} Pi on ${sendNet === 'mainnet' ? 'Mainnet' : 'Testnet'}`)
-    } catch (err: any) {
-      notify(err.message, 'error')
     } finally {
       setSubmitting(false)
     }

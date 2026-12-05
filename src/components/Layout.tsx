@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import { useOmni } from '../context/OmniContext'
 import { TRANSLATIONS } from '../data/i18n'
+import { safeFetchJson } from '../lib/safeFetch'
 import type { ModuleId } from '../types/omni'
 import AuthModal from './AuthModal'
 
@@ -67,22 +68,24 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     if (!q) return
     setSearching(true)
     try {
-      const res = await fetch(`/api/horizon/search?q=${encodeURIComponent(q)}&network=${network}`)
-      const data = await res.json()
-      if (!res.ok) {
-        notify(data.error || 'No matching wallet, transaction, or username found.', 'error')
+      const res = await safeFetchJson<{ kind: 'tx' | 'account'; value: string; handle?: string }>(
+        `/api/horizon/search?q=${encodeURIComponent(q)}&network=${network}`
+      )
+      if (!res.ok || !res.data) {
+        notify(res.error || 'No matching wallet, transaction, or username found.', 'error')
         return
       }
-      if (data.kind === 'tx') {
-        openTxInExplorer(data.value)
+      if (res.data.kind === 'tx') {
+        openTxInExplorer(res.data.value)
         notify('Loaded transaction details in Explorer.', 'info')
-      } else if (data.kind === 'account') {
-        openAccountInExplorer(data.value)
-        notify(`Loaded account ${data.handle || data.value.slice(0, 8)} in Explorer.`, 'info')
+      } else if (res.data.kind === 'account') {
+        openAccountInExplorer(res.data.value)
+        notify(
+          `Loaded account ${res.data.handle || res.data.value.slice(0, 8)} in Explorer.`,
+          'info'
+        )
       }
       setSearchInput('')
-    } catch {
-      notify('Search request failed. Please verify your query.', 'error')
     } finally {
       setSearching(false)
     }

@@ -9,6 +9,8 @@ import {
   Send,
 } from 'lucide-react'
 import { useOmni } from '../context/OmniContext'
+import { safeFetchJson } from '../lib/safeFetch'
+import type { BankInvoice, BankState, BankTransaction, LockupPosition } from '../types/omni'
 
 type HistoryFilter = 'all' | 'sent' | 'received' | 'invoice'
 
@@ -46,24 +48,28 @@ export const Bank: React.FC = () => {
     if (!recipient.trim()) return
     setSending(true)
     try {
-      const res = await fetch('/api/bank/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          recipient: recipient.startsWith('@') || recipient.startsWith('G') ? recipient : `@${recipient}`,
-          amount: Number(sendAmount),
-          memo: sendMemo,
-          network: 'mainnet',
-        }),
-      })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Transfer failed')
-      setBankState(data.bankState)
+      const res = await safeFetchJson<{ bankState: BankState; transaction: BankTransaction }>(
+        '/api/bank/send',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            recipient:
+              recipient.startsWith('@') || recipient.startsWith('G') ? recipient : `@${recipient}`,
+            amount: Number(sendAmount),
+            memo: sendMemo,
+            network: 'mainnet',
+          }),
+        }
+      )
+      if (!res.ok || !res.data) {
+        notify(res.error || 'Transfer failed', 'error')
+        return
+      }
+      setBankState(res.data.bankState)
       setSendAmount('')
       setSendMemo('')
-      notify(`Sent ${data.transaction.amount} Pi to ${data.transaction.counterparty}`)
-    } catch (err: any) {
-      notify(err.message, 'error')
+      notify(`Sent ${res.data.transaction.amount} Pi to ${res.data.transaction.counterparty}`)
     } finally {
       setSending(false)
     }
@@ -73,20 +79,23 @@ export const Bank: React.FC = () => {
     e.preventDefault()
     setCreatingInv(true)
     try {
-      const res = await fetch('/api/bank/invoice', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ amount: Number(invAmount), description: invDesc }),
-      })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Invoice creation failed')
-      setBankState(data.bankState)
-      setActiveInvoiceId(data.invoice.id)
+      const res = await safeFetchJson<{ bankState: BankState; invoice: BankInvoice }>(
+        '/api/bank/invoice',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ amount: Number(invAmount), description: invDesc }),
+        }
+      )
+      if (!res.ok || !res.data) {
+        notify(res.error || 'Invoice creation failed', 'error')
+        return
+      }
+      setBankState(res.data.bankState)
+      setActiveInvoiceId(res.data.invoice.id)
       setInvAmount('')
       setInvDesc('')
-      notify(`Invoice ${data.invoice.id} created with QR payment link`)
-    } catch (err: any) {
-      notify(err.message, 'error')
+      notify(`Invoice ${res.data.invoice.id} created with QR payment link`)
     } finally {
       setCreatingInv(false)
     }
@@ -96,18 +105,23 @@ export const Bank: React.FC = () => {
     e.preventDefault()
     setLocking(true)
     try {
-      const res = await fetch('/api/bank/lockup', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ amount: Number(lockAmount), durationMonths: lockDuration }),
-      })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Lockup failed')
-      setBankState(data.bankState)
+      const res = await safeFetchJson<{ bankState: BankState; lockup: LockupPosition }>(
+        '/api/bank/lockup',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ amount: Number(lockAmount), durationMonths: lockDuration }),
+        }
+      )
+      if (!res.ok || !res.data) {
+        notify(res.error || 'Lockup failed', 'error')
+        return
+      }
+      setBankState(res.data.bankState)
       setLockAmount('')
-      notify(`Locked ${data.lockup.amount} Pi for ${data.lockup.durationMonths} months at ${data.lockup.apy}% APY`)
-    } catch (err: any) {
-      notify(err.message, 'error')
+      notify(
+        `Locked ${res.data.lockup.amount} Pi for ${res.data.lockup.durationMonths} months at ${res.data.lockup.apy}% APY`
+      )
     } finally {
       setLocking(false)
     }

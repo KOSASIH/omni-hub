@@ -13,7 +13,8 @@ import {
   X,
 } from 'lucide-react'
 import { useOmni } from '../context/OmniContext'
-import type { EscrowStage, MarketCategory, MarketProduct } from '../types/omni'
+import { safeFetchJson } from '../lib/safeFetch'
+import type { BankState, EscrowOrder, EscrowStage, MarketCategory, MarketProduct } from '../types/omni'
 
 const CATEGORIES: MarketCategory[] = [
   'All',
@@ -118,7 +119,7 @@ export const Market: React.FC = () => {
     e.preventDefault()
     setCreatingListing(true)
     try {
-      const res = await fetch('/api/market/listings', {
+      const res = await safeFetchJson<{ listing: MarketProduct }>('/api/market/listings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -130,17 +131,17 @@ export const Market: React.FC = () => {
           imageUrl: newPhotoData,
         }),
       })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Failed to publish listing')
-      addCustomProduct(data.listing)
+      if (!res.ok || !res.data) {
+        notify(res.error || 'Failed to publish listing', 'error')
+        return
+      }
+      addCustomProduct(res.data.listing)
       setNewTitle('')
       setNewPrice('')
       setNewDesc('')
       setNewPhotoData('')
       setShowCreateForm(false)
-      notify(`Listed "${data.listing.title}" on Omni Market`)
-    } catch (err: any) {
-      notify(err.message, 'error')
+      notify(`Listed "${res.data.listing.title}" on Omni Market`)
     } finally {
       setCreatingListing(false)
     }
@@ -149,41 +150,46 @@ export const Market: React.FC = () => {
   const handleBuyWithEscrow = async (product: MarketProduct) => {
     setBuyingId(product.id)
     try {
-      const res = await fetch('/api/market/escrow', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          productId: product.id,
-          productTitle: product.title,
-          amount: product.price,
-          seller: product.seller,
-        }),
-      })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Escrow purchase failed')
-      setEscrowOrders(data.escrowOrders)
-      setBankState(data.bankState)
+      const res = await safeFetchJson<{ escrowOrders: EscrowOrder[]; bankState: BankState }>(
+        '/api/market/escrow',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            productId: product.id,
+            productTitle: product.title,
+            amount: product.price,
+            seller: product.seller,
+          }),
+        }
+      )
+      if (!res.ok || !res.data) {
+        notify(res.error || 'Escrow purchase failed', 'error')
+        return
+      }
+      setEscrowOrders(res.data.escrowOrders)
+      setBankState(res.data.bankState)
       setSelectedProduct(null)
       setActiveTab('escrow')
       notify(`Escrow funded (${product.price} Pi held safely for ${product.title})`)
-    } catch (err: any) {
-      notify(err.message, 'error')
     } finally {
       setBuyingId(null)
     }
   }
 
   const advanceEscrow = async (orderId: string) => {
-    try {
-      const res = await fetch(`/api/market/escrow/${orderId}`, { method: 'PATCH' })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Could not update escrow stage')
-      setEscrowOrders(data.escrowOrders)
-      setBankState(data.bankState)
-      notify(`Escrow ${orderId} updated to: ${data.order.stage}`)
-    } catch (err: any) {
-      notify(err.message, 'error')
+    const res = await safeFetchJson<{
+      escrowOrders: EscrowOrder[]
+      bankState: BankState
+      order: EscrowOrder
+    }>(`/api/market/escrow/${orderId}`, { method: 'PATCH' })
+    if (!res.ok || !res.data) {
+      notify(res.error || 'Could not update escrow stage', 'error')
+      return
     }
+    setEscrowOrders(res.data.escrowOrders)
+    setBankState(res.data.bankState)
+    notify(`Escrow ${orderId} updated to: ${res.data.order.stage}`)
   }
 
   return (

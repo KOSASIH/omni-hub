@@ -1,6 +1,8 @@
 import React, { useState } from 'react'
 import { KeyRound, Mail, ShieldCheck, X } from 'lucide-react'
 import { useOmni } from '../context/OmniContext'
+import { safeFetchJson } from '../lib/safeFetch'
+import type { UserSession } from '../types/omni'
 
 const AuthModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const { session, setSession, notify } = useOmni()
@@ -13,30 +15,34 @@ const AuthModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     e.preventDefault()
     setSaving(true)
     try {
-      const res = await fetch('/api/auth/session', {
+      const res = await safeFetchJson<UserSession>('/api/auth/session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ method: tab, username, email, authenticated: true }),
       })
-      const data = await res.json()
-      setSession(data)
-      notify(`Signed in as ${data.username} (${tab === 'pioneer-sdk' ? 'Pioneer SDK' : 'Email'})`)
+      if (!res.ok || !res.data) {
+        notify(res.error || 'Unable to update session.', 'error')
+        return
+      }
+      setSession(res.data)
+      notify(`Signed in as ${res.data.username} (${tab === 'pioneer-sdk' ? 'Pioneer SDK' : 'Email'})`)
       onClose()
-    } catch {
-      notify('Unable to update session.', 'error')
     } finally {
       setSaving(false)
     }
   }
 
   const handleSignOut = async () => {
-    const res = await fetch('/api/auth/session', {
+    const res = await safeFetchJson<UserSession>('/api/auth/session', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ authenticated: false }),
     })
-    const data = await res.json()
-    setSession(data)
+    if (!res.ok || !res.data) {
+      notify(res.error || 'Unable to sign out right now.', 'error')
+      return
+    }
+    setSession(res.data)
     notify('Signed out of active session.', 'info')
     onClose()
   }
