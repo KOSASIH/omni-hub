@@ -1,54 +1,43 @@
-[![DeepSource](https://app.deepsource.com/gh/KOSASIH/Revoluterium.svg/?label=active+issues&show_trend=true&token=qid6Xz9cQy9Kqjd1-6LoapUb)](https://app.deepsource.com/gh/KOSASIH/Revoluterium/)
-[![Codacy Security Scan](https://github.com/KOSASIH/pi-explorer/actions/workflows/codacy.yml/badge.svg)](https://github.com/KOSASIH/pi-explorer/actions/workflows/codacy.yml)
-[![Jekyll site CI](https://github.com/KOSASIH/pi-explorer/actions/workflows/jekyll-docker.yml/badge.svg)](https://github.com/KOSASIH/pi-explorer/actions/workflows/jekyll-docker.yml)
-[![Mark stale issues and pull requests](https://github.com/KOSASIH/pi-explorer/actions/workflows/stale.yml/badge.svg)](https://github.com/KOSASIH/pi-explorer/actions/workflows/stale.yml)
+# OMNI HUB
+### One Hub for All - Explorer, Bank, Market, AI & Node
 
-# Revoluterium
+**Omni Hub is a community-built application for the Pi Network Ecosystem.**
+**This is NOT an official application by Pi Core Team.**
 
-A block explorer for the [Pi Blockchain](https://minepi.com) based on Chris Hatch' repository.
+---
 
-To use it, visit the Pi App [pi://blockchain.pi](pi://blockchain.pi) on the [Pi Browser](https://developers.minepi.com) or visit https://minepi.com/blockexplorer
+### What is Omni Hub?
 
-## Exploring Private / Local Development Networks<a name="private-networks"></a>
+Other apps build 1 feature. Omni Hub builds 7 in 1 place.
 
-It connects to a local horizon instance at http://localhost:8000 by default. If you are running a local private network for development this is quite handy for browsing your changes to the ledger.
+1.  **OMNI EXPLORER** - See Mainnet transactions in human language, not just hashes.
+2.  **OMNI BANK** - Send by username, create invoices, lockup savings.
+3.  **OMNI MARKET** - Marketplace with escrow protection. No more scams.
+4.  **OMNI AI** - AI assistant that detects scam wallets & explains transactions.
+5.  **OMNI NODE** - Monitor your Node live from your phone.
+6.  **OMNI WALLET** - One view for Mainnet, Testnet & Lockup.
+7.  **OMNI DEV HUB** - A place for other developers to build on top of Omni Hub.
 
-Alternatively you can run locally connecting to the testnet or public network horizon instances. To do this define these aliases to localhost:
+### Why Unbeatable?
 
-```
-127.0.1.1  testnet.local     # for steexp use testnet horizon
-127.0.1.1  publicnet.local   # for steexp use mainnet horizon
-```
+Because Omni Hub is not just an app, it is a platform.
+It combines Explorer + Payment + Commerce + AI + Node monitoring.
+No single app in the Pi Ecosystem has all of these together.
 
-Navigate to http://testnet.local:3000 or http://publicnet.local:3000 to select the network your interesting in exploring.
+### Tech Stack
 
-## Development
+- Frontend: Next.js / React
+- Backend: Node.js (from Supernode)
+- AI: Omni AI Engine
+- Network: Pi Network Mainnet / Testnet
 
-See the section [Exploring Private / Local Development Networks](#private-networks) for connecting to different backend networks. By default steexp will look for a local instance of horizon.
+### Disclaimer
 
-Start:
+Omni Hub is built by KOSASIH, an independent community developer.
+Pi is a trademark of Pi Community Company. This project is built under PiOS License for the community.
 
-```
-npm i && npm start
-```
+### Roadmap
 
-Test:
-
-```
-npm i && npm test
-```
-
-Build:
-
-```
-npm i && npm run build
-```
-
-## Languages
-
-Use the language selector in the top right corner to change the language.
-
-Translation files are here:
-https://github.com/pi-apps/pi-explorer/tree/master/src/languages
-
-Submit pull requests with new languages or languages fixes if you like.
+- [ ] Phase 1: Omni Explorer
+- [ ] Phase 2: Omni Bank + Omni Market
+- [ ] Phase 3: Omni AI + Omni Node Dashboard
