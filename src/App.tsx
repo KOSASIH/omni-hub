@@ -2,6 +2,7 @@ import React from 'react'
 import { Layout } from './components/Layout'
 import { OnboardingModal } from './components/OnboardingModal'
 import { OmniProvider, useOmni } from './context/OmniContext'
+import { AboutHelp } from './pages/AboutHelp'
 import { AiAssistant } from './pages/AiAssistant'
 import { Bank } from './pages/Bank'
 import { Dashboard } from './pages/Dashboard'
@@ -16,11 +17,13 @@ import { NodeDashboard } from './pages/NodeDashboard'
 import { OmniPayQr } from './pages/OmniPayQr'
 import { P2PLending } from './pages/P2PLending'
 import { PioneerMap } from './pages/PioneerMap'
+import { Profile } from './pages/Profile'
 import { RewardsQuest } from './pages/RewardsQuest'
 import { Settings } from './pages/Settings'
 import { SocialFeed } from './pages/SocialFeed'
 import { StakingVault } from './pages/StakingVault'
 import { Wallet } from './pages/Wallet'
+import { Whitepaper } from './pages/Whitepaper'
 
 const ActiveModuleView: React.FC = () => {
   const { activeModule } = useOmni()
@@ -60,10 +63,16 @@ const ActiveModuleView: React.FC = () => {
       return <OmniPayQr />
     case 'kyc':
       return <KycVerification />
+    case 'profile':
+      return <Profile />
     case 'devhub':
       return <DevHub />
+    case 'whitepaper':
+      return <Whitepaper />
     case 'settings':
       return <Settings />
+    case 'about':
+      return <AboutHelp />
     default:
       return <Dashboard />
   }

@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react'
 import { useOmni } from '../context/OmniContext'
+import PioneerIdCard from '../components/PioneerIdCard'
 import { safeFetchJson } from '../lib/safeFetch'
 import type { KycState } from '../types/omni'
 
@@ -102,6 +103,9 @@ export const KycVerification: React.FC = () => {
           </button>
         </div>
       </section>
+
+      {/* Embedded Pioneer ID Card */}
+      <PioneerIdCard />
 
       {/* 3 Verification Steps */}
       <section className="rounded-2xl bg-white dark:bg-[#16161f] border border-slate-200 dark:border-white/10 p-6 space-y-4">

@@ -24,6 +24,23 @@
     background-color: #0a0a12;
     color: #f1f5f9;
   }
+
+  html.theme-purple body {
+    background: radial-gradient(circle at top right, #27134d 0%, #120926 52%, #0a0716 100%);
+    color: #f5f3ff;
+  }
+
+  html.font-small {
+    font-size: 14px;
+  }
+
+  html.font-medium {
+    font-size: 16px;
+  }
+
+  html.font-large {
+    font-size: 17.5px;
+  }
 }
 
 .font-display {

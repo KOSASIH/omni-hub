@@ -1,12 +1,14 @@
 import React, { useState } from 'react'
 import {
   BadgeCheck,
+  BookOpen,
   Bot,
   Code2,
   Compass,
   Cpu,
   Flame,
   HandCoins,
+  HelpCircle,
   Landmark,
   LayoutDashboard,
   MapPin,
@@ -20,6 +22,7 @@ import {
   ShoppingBag,
   Store,
   Trophy,
+  User,
   UserCheck,
   Vault,
   Wallet,
@@ -60,14 +63,17 @@ const SECONDARY_NAV: Array<{
   { id: 'quests', icon: Trophy },
   { id: 'globalchat', icon: MessagesSquare },
   { id: 'devhub', icon: Code2 },
+  { id: 'whitepaper', icon: BookOpen },
 ]
 
 const PROFILE_NAV: Array<{
   id: ModuleId
   icon: React.ComponentType<{ className?: string }>
 }> = [
+  { id: 'profile', icon: User },
   { id: 'kyc', icon: BadgeCheck },
   { id: 'settings', icon: Settings },
+  { id: 'about', icon: HelpCircle },
 ]
 
 export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -292,7 +298,10 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
             <button
               type="button"
-              onClick={() => setAuthModalOpen(true)}
+              onClick={() =>
+                session.authenticated ? setActiveModule('profile') : setAuthModalOpen(true)
+              }
+              title={session.authenticated ? 'Open My Profile' : 'Sign In'}
               className="h-9 px-3.5 rounded-xl text-xs font-medium bg-slate-900 text-white dark:bg-[#16161f] dark:border dark:border-white/15 dark:hover:border-[#22d3ee]/50 flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <UserCheck className="h-3.5 w-3.5 text-[#22d3ee]" />
@@ -313,6 +322,13 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             <div className="flex items-center gap-4 shrink-0">
               <button
                 type="button"
+                onClick={() => setActiveModule('whitepaper')}
+                className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap cursor-pointer"
+              >
+                {t.nav.whitepaper}
+              </button>
+              <button
+                type="button"
                 onClick={() => setActiveModule('devhub')}
                 className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap cursor-pointer"
               >
@@ -324,6 +340,13 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap cursor-pointer"
               >
                 {t.nav.settings}
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveModule('about')}
+                className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap cursor-pointer"
+              >
+                {t.nav.about}
               </button>
             </div>
           </div>

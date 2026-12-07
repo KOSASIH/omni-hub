@@ -19,8 +19,11 @@ export const TRANSLATIONS = {
       wallet: 'Wallet',
       payqr: 'OMNI Pay QR',
       kyc: 'KYC Verification',
+      profile: 'My Profile',
       devhub: 'Dev Hub',
+      whitepaper: 'Whitepaper',
       settings: 'Settings',
+      about: 'About & Help',
     },
     searchPlaceholder: 'Search wallet address, tx hash, or @username...',
     disclaimer:
@@ -51,8 +54,11 @@ export const TRANSLATIONS = {
       wallet: 'Dompet',
       payqr: 'OMNI Pay QR',
       kyc: 'Verifikasi KYC',
+      profile: 'Profil Saya',
       devhub: 'Dev Hub',
+      whitepaper: 'Whitepaper',
       settings: 'Pengaturan',
+      about: 'Tentang & Bantuan',
     },
     searchPlaceholder: 'Cari alamat dompet, hash transaksi, atau @username...',
     disclaimer:

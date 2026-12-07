@@ -18,8 +18,11 @@ export type ModuleId =
   | 'wallet'
   | 'payqr'
   | 'kyc'
+  | 'profile'
   | 'devhub'
+  | 'whitepaper'
   | 'settings'
+  | 'about'
 
 export interface NormalizedTransaction {
   id: string
@@ -312,12 +315,36 @@ export interface UserSession {
 
 export interface AppSettings {
   language: 'en' | 'id'
-  theme: 'dark' | 'light'
+  theme: 'dark' | 'light' | 'purple'
+  fontSize: 'small' | 'medium' | 'large'
   notifications: {
     liveTransactions: boolean
     escrowAlerts: boolean
     nodeDowntime: boolean
+    chat: boolean
+    rewards: boolean
+    priceAlert: boolean
   }
+  security: {
+    twoFactorEnabled: boolean
+    biometricEnabled: boolean
+    phone: string
+    emergencyContact: string
+  }
+}
+
+export interface UserProfile {
+  displayName: string
+  username: string
+  bio: string
+  location: string
+  joined: string
+  photoUrl: string
+  idNumber: string
+  level: string
+  validUntil: string
+  issuedIn: string
+  emergencyContact: string
 }
 
 export type StakingDurationMonths = 1 | 6 | 12

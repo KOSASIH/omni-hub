@@ -18,6 +18,7 @@ import type {
   RewardsState,
   SocialPost,
   StakingState,
+  UserProfile,
   UserSession,
 } from '../types/omni'
 
@@ -78,6 +79,8 @@ interface OmniContextValue {
   refreshPayQrState: () => Promise<void>
   session: UserSession
   setSession: React.Dispatch<React.SetStateAction<UserSession>>
+  userProfile: UserProfile
+  updateUserProfile: (next: Partial<UserProfile>) => void
   settings: AppSettings
   updateSettings: (next: Partial<AppSettings>) => void
   toasts: ToastItem[]
@@ -93,11 +96,35 @@ const OmniContext = createContext<OmniContextValue | null>(null)
 const DEFAULT_SETTINGS: AppSettings = {
   language: 'en',
   theme: 'dark',
+  fontSize: 'medium',
   notifications: {
     liveTransactions: true,
     escrowAlerts: true,
     nodeDowntime: true,
+    chat: true,
+    rewards: true,
+    priceAlert: false,
   },
+  security: {
+    twoFactorEnabled: true,
+    biometricEnabled: true,
+    phone: '+62 812-8841-2019',
+    emergencyContact: 'Rina Kosasih · +62 812-8841-2019',
+  },
+}
+
+const DEFAULT_PROFILE: UserProfile = {
+  displayName: 'Kosasih',
+  username: '@kosasih',
+  bio: 'Pioneer from Bandung, Indonesia | Top Seller | Verified',
+  location: 'Bandung, ID',
+  joined: 'March 2019',
+  photoUrl: '',
+  idNumber: 'OMNI-ID-8841-2019',
+  level: 'DIAMOND PIONEER',
+  validUntil: '2030',
+  issuedIn: 'Bandung, Indonesia',
+  emergencyContact: 'Rina Kosasih · +62 812-8841-2019',
 }
 
 export const OmniProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -131,10 +158,27 @@ export const OmniProvider: React.FC<{ children: React.ReactNode }> = ({ children
     walletAddress: 'GCKOSASIH7XOMNIHUB88MAINNETVALIDATOR991A',
     verified: true,
   })
+  const [userProfile, setUserProfile] = useState<UserProfile>(() => {
+    try {
+      const saved = localStorage.getItem('omni_hub_profile')
+      if (saved) return { ...DEFAULT_PROFILE, ...JSON.parse(saved) }
+    } catch {
+      // ignore storage errors
+    }
+    return DEFAULT_PROFILE
+  })
   const [settings, setSettings] = useState<AppSettings>(() => {
     try {
       const saved = localStorage.getItem('omni_hub_settings')
-      if (saved) return { ...DEFAULT_SETTINGS, ...JSON.parse(saved) }
+      if (saved) {
+        const parsed = JSON.parse(saved)
+        return {
+          ...DEFAULT_SETTINGS,
+          ...parsed,
+          notifications: { ...DEFAULT_SETTINGS.notifications, ...(parsed.notifications || {}) },
+          security: { ...DEFAULT_SETTINGS.security, ...(parsed.security || {}) },
+        }
+      }
     } catch {
       // ignore storage errors
     }
@@ -153,14 +197,30 @@ export const OmniProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setToasts((prev) => prev.filter((t) => t.id !== id))
   }, [])
 
+  const updateUserProfile = useCallback((next: Partial<UserProfile>) => {
+    setUserProfile((prev) => {
+      const merged = { ...prev, ...next }
+      try {
+        localStorage.setItem('omni_hub_profile', JSON.stringify(merged))
+      } catch {
+        // ignore
+      }
+      return merged
+    })
+  }, [])
+
   const updateSettings = useCallback((next: Partial<AppSettings>) => {
     setSettings((prev) => {
-      const merged = {
+      const merged: AppSettings = {
         ...prev,
         ...next,
         notifications: {
           ...prev.notifications,
           ...(next.notifications || {}),
+        },
+        security: {
+          ...prev.security,
+          ...(next.security || {}),
         },
       }
       try {
@@ -174,12 +234,14 @@ export const OmniProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     const root = document.documentElement
+    root.classList.remove('dark', 'theme-purple', 'font-small', 'font-medium', 'font-large')
     if (settings.theme === 'dark') {
       root.classList.add('dark')
-    } else {
-      root.classList.remove('dark')
+    } else if (settings.theme === 'purple') {
+      root.classList.add('dark', 'theme-purple')
     }
-  }, [settings.theme])
+    root.classList.add(`font-${settings.fontSize || 'medium'}`)
+  }, [settings.theme, settings.fontSize])
 
   const refreshOverview = useCallback(async () => {
     try {
@@ -438,6 +500,8 @@ export const OmniProvider: React.FC<{ children: React.ReactNode }> = ({ children
         refreshPayQrState,
         session,
         setSession,
+        userProfile,
+        updateUserProfile,
         settings,
         updateSettings,
         toasts,
